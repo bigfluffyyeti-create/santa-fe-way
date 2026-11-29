@@ -203,6 +203,59 @@ body.layout-classic #optsPri{display:none}
 .psize .sbtn{min-width:48px;min-height:44px;font-size:20px}
 
 
+/* t116: PWA / Android text fit — keep copy inside its boxes at narrow widths and larger text */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{font-size:clamp(15px,4.2vw,17px)}
+#banner h1{font-size:clamp(18px,7vw,30px);letter-spacing:clamp(1px,1.4vw,6px);line-height:1.15;overflow-wrap:anywhere}
+#banner small{font-size:clamp(10px,3vw,12px);letter-spacing:clamp(.5px,.8vw,3px);line-height:1.3;overflow-wrap:anywhere}
+#banner .tb{flex-wrap:wrap}
+#paper h2{font-size:clamp(16px,5.5vw,22px);letter-spacing:clamp(.5px,.6vw,2px);line-height:1.2;overflow-wrap:anywhere}
+.btn,body.layout-new .btn{flex:0 0 auto;flex-shrink:0;height:auto;max-height:none;white-space:normal;overflow:visible;align-items:flex-start}
+.btn>span:not(.k){flex:1 1 auto;min-width:0;overflow-wrap:break-word;white-space:normal}
+.btn .k{height:auto;min-height:24px;line-height:1.2;padding:2px 0;flex:none}
+.btn-sub{display:block;font-weight:normal;font-size:clamp(12px,3.6vw,14px);line-height:1.35;margin-top:3px;overflow-wrap:break-word;color:inherit}
+#opts .btn{flex:0 0 auto}
+@media(max-width:859px){
+ body.layout-new #opts{max-height:none;overflow:visible;padding-bottom:12px;margin-bottom:4px}
+ body.layout-new #panel{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+}
+.sbtn,.tbtn,.sb{height:auto;white-space:normal;overflow:visible;overflow-wrap:break-word;line-height:1.2}
+.sb.plus,.sb.minus{height:auto;min-height:42px}
+.pm{overflow:visible}
+.pm .nm{white-space:normal;overflow:visible;text-overflow:unset;overflow-wrap:anywhere}
+.pm .mood{height:auto;min-height:2.5em;max-height:none;overflow:visible;display:block;-webkit-line-clamp:unset;word-break:break-word}
+.pc{max-width:none;min-width:0}
+.pc i{white-space:normal;overflow:visible;text-overflow:unset;overflow-wrap:anywhere;max-width:100%}
+.rrow,.rrow-txt,.rrow-name{min-width:0;white-space:normal;overflow-wrap:break-word}
+.rsec-h,.pglabel{overflow-wrap:anywhere}
+.lkrow{flex-wrap:wrap}
+.lkrow label{flex:0 1 auto;min-width:0;max-width:100%;overflow-wrap:anywhere}
+.nmrow{flex-wrap:wrap}
+.nmrow label{width:auto;min-width:0;flex:0 1 auto}
+.acts .sbtn,body.layout-new .acts .sbtn,body.layout-classic .acts .sbtn,.talkconfirm .sbtn{
+ display:block;text-align:center;height:auto;min-width:0;max-width:100%;overflow:visible;
+ overflow-wrap:anywhere;word-break:break-word;white-space:normal;
+ font-size:clamp(11px,3.3vw,14px);line-height:1.2;
+ /* keep vertical centering without an anonymous flex item that refuses to wrap */
+ padding-top:10px;padding-bottom:10px}
+.talkconfirm{flex-wrap:wrap}
+#stat .row{flex-wrap:wrap;align-items:flex-start}
+#stat .row b{min-width:0;overflow-wrap:anywhere}
+.store,.store td{overflow-wrap:break-word}
+.pcard{overflow:visible}
+.pglabel,.hh,.tag{overflow-wrap:anywhere}
+#party .rsec-grid{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}
+.pm{min-width:0;padding:5px 4px}
+.pm .mood{font-size:clamp(10px,2.8vw,11px);line-height:1.25;text-align:center}
+.pm-bond{display:block;margin-top:1px}
+@media(max-width:560px){
+ body{font-size:clamp(15px,4.6vw,16px)}
+ #banner h1{font-size:clamp(16px,6.4vw,22px);letter-spacing:clamp(1px,1vw,3px)}
+ .btn{font-size:clamp(14px,4vw,16px)}
+}
+body.layout-new .btn{font-size:clamp(15px,4.2vw,17px)}
+
+
 /* PWA standalone: keep the sticky option bar above the iPhone home indicator,
    and keep the banner out from under the notch / status bar. */
 html{height:100%;}
@@ -1374,7 +1427,7 @@ const SKIN_N=['Fair','Light','Tan','Olive','Brown','Deep brown','Dark','Ebony'];
 const HAIRC=['#1a1410','#3a2414','#5a3418','#8a5a28','#c08a38','#dcb868','#a8402a','#7a7670','#c4c0b8','#f0ede6'];
 const HAIR_N=['Black','Dark brown','Brown','Chestnut','Fair','Straw','Red','Grey','Silver','White'];
 const HSTYLE_N=['Bald','Cropped','Short','Side-parted','Long','Bun','Braids','Curly','Shaggy','Ponytail','Pigtails','Crew cut','Slicked back','Balding','Long braid','Updo','Waves'];
-const HSTYLE_G='mmmmffffmbfmmmfff';
+const HSTYLE_G='mmmmffffmffmmmfff'; /* ponytail (9) is female-only */
 const FH_N=['None','Stubble','Moustache','Full beard','Mutton chops','Goatee','Handlebar','Short beard'];
 const FH_G='bmmmmmmm';
 const HAT_N=['None','Bonnet','Slouch hat','Flat cap','Kerchief','Straw hat','Top hat'];
@@ -1411,7 +1464,7 @@ function fitLookPick(k,g,old){
  const ids=lookIdxs(k,g);
  if(ids.indexOf(+old)>=0)return +old;
  const maps={
-  hs:{f:{0:4,1:7,2:4,3:4,8:7,11:7,12:4,13:5},m:{4:8,5:2,6:2,7:8,10:2,14:9,15:12,16:8}},
+  hs:{f:{0:4,1:7,2:4,3:4,8:7,11:7,12:4,13:5},m:{4:8,5:2,6:2,7:8,9:2,10:2,14:8,15:12,16:8}},
   ck:{f:{0:6,1:2,3:5,7:4,8:5},m:{2:0,4:0,5:8,6:0}},
   ht:{f:{2:1,3:5,6:1},m:{1:2}},
   fh:{f:{},m:{}},
@@ -1440,7 +1493,7 @@ function randomLook(g,grp,rnd){
  const l={sk:pk([0,1,1,2,2,3,3,4,5,6,7]),gl:rnd()<(elder?.3:.14)?pk([1,2]):0,sc:rnd()<.12?pk([1,2,3,4,5,6,7,8]):0,ax:0,axc:pk([0,1,2,3,4,5,6,7])};
  if(fem)l.hs=kid?pk([4,6,7,10,10,14,16]):pk([4,4,5,6,7,9,10,14,15,16,16]);
  else if(kid)l.hs=pk([1,2,3,8,11]);
- else l.hs=pk([1,2,2,3,8,11,12,9,elder?13:2,elder?0:2,elder?13:11]);
+ else l.hs=pk([1,2,2,3,8,11,12,elder?13:2,elder?0:2,elder?13:11]);
  l.hc=elder?pk([7,8,9,9,8,1,2]):mid?pk([0,1,2,3,7,7,8]):pk([0,1,1,2,3,4,5,6]);
  l.fh=(fem||kid||grp==='teen')?0:(rnd()<.55?pk([1,2,3,3,4,5,6,7]):0);
  const hats=lookIdxs('ht',fem?'f':'m').filter(i=>i>0);
@@ -1903,10 +1956,18 @@ let TT=null;           // travel timer
 let FR=0;              // animation frame counter
 const KEYS=['1','2','3','4','5','6','7','8','9','0'];
 const LAYOUT_KEY='santaFeWay.v1.layout';
-function layoutMode(){try{return localStorage.getItem(LAYOUT_KEY)==='classic'?'classic':'new';}catch(e){return 'new';}}
-function applyLayout(){if(typeof document==='undefined'||!document.body)return;document.body.classList.remove('layout-new','layout-classic');document.body.classList.add('layout-'+layoutMode());}
-function toggleLayout(){try{localStorage.setItem(LAYOUT_KEY,layoutMode()==='new'?'classic':'new');}catch(e){}applyLayout();}
-function layoutToggleOpt(back){return {t:`Layout: ${layoutMode()==='new'?'New':'Classic'} (tap to switch)`,f:()=>{toggleLayout();back();}};}
+function migrateLayoutPref(){
+ try{
+  if(localStorage.getItem(LAYOUT_KEY)==='classic')localStorage.setItem(LAYOUT_KEY,'new');
+ }catch(e){}
+}
+function layoutMode(){migrateLayoutPref();return 'new';}
+function applyLayout(){
+ migrateLayoutPref();
+ if(typeof document==='undefined'||!document.body)return;
+ document.body.classList.remove('layout-classic');
+ document.body.classList.add('layout-new');
+}
 function optKind(o,i){
  const t=String(o.t||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
  if(o.pri)return 'pri';
@@ -2052,9 +2113,12 @@ function bindRosterClicks(root,open){
 function pmCardHtml(m){
  const st=m.st;
  const col=m.hp>60?'#4a7a2c':m.hp>30?'#b08a22':'#8a1a10';
- const mood=st==='dead'?'dead':st==='left'?'left behind':st==='gone'?'gone':((m.ail?(typeof ailName==='function'?ailName(m):AIL[m.ail.t].n):moodWord(m))+(m.shackled?(m.boundHow==='rope'?' · bound with rope (may slip)':' · in irons'):'')+(m.amp?' · '+ampMark(m):''));
+ const base=st==='dead'?'dead':st==='left'?'left behind':st==='gone'?'gone':(m.ail?(typeof ailName==='function'?ailName(m):AIL[m.ail.t].n):moodWord(m));
+ const flags=[];
+ if(st==='ok'&&m.shackled)flags.push(m.boundHow==='rope'?'bound with rope (may slip)':'in irons');
+ if(st==='ok'&&m.amp)flags.push(ampMark(m));
  const lab=typeof personLabel==='function'?personLabel(m):m.name;
- return `${typeof portTag==='function'?portTag(m,'sm'):''}<div class="nm">${esc(m.name)}</div><div class="bar"><i style="width:${st==='ok'?Math.round(m.hp):0}%;background:${col}"></i></div><div class="mood">${esc(mood)}</div>`;
+ return `${typeof portTag==='function'?portTag(m,'sm'):''}<div class="nm">${esc(m.name)}</div><div class="bar"><i style="width:${st==='ok'?Math.round(m.hp):0}%;background:${col}"></i></div><div class="mood">${esc(base)}${flags.map(f=>`<span class="pm-bond">${esc(f)}</span>`).join('')}</div>`;
 }
 function partyBoxHtml(){
  const g=typeof rosterGroups==='function'?rosterGroups({includeGone:true}):{party:G.members||[],ens:[],caps:[]};
@@ -2406,13 +2470,12 @@ function restDays(n){
 function gameMenu(){
  const o=[
   {t:'Save game now',f:()=>{saveGame();gameMenu();}},
-  layoutToggleOpt(gameMenu),
   {t:'Give up and turn back for Independence',cls:'red',f:()=>confirmTurnBack()},
   {t:'Abandon this game (return to title)',f:()=>{showTitle();}},
   ...(G.god?[{t:'GOD MODE panel',f:godPanel,cls:'red'}]:[]),
   {t:'Back',f:menu}
  ];
- show({title:'Menu',art:'trail',html:'<p>Progress is saved automatically at every stop on the trail. The layout setting (New or Classic) is remembered on this device.</p>',opts:o,esc:o.length-1});
+ show({title:'Menu',art:'trail',html:'<p>Progress is saved automatically at every stop on the trail.</p>',opts:o,esc:o.length-1});
 }
 function confirmTurnBack(){
  show({title:'Turn Back?',art:'dark',html:`<p>Turning back means ${Math.round(G.miles)} miles of graves and good intentions behind you, and nothing but regret ahead. The money is spent. The dead stay dead.</p><p class="dim">This ends the journey.</p>`,opts:[{t:'Turn the wagon around',cls:'red',f:()=>endGame('turnback')},{t:'No. Onward.',f:menu}],esc:1});
@@ -9611,7 +9674,6 @@ function showTitle(){
  const o=[{t:'Begin a new journey',f:()=>{SETUP.god=false;pickPro();}},{t:'GOD MODE: a custom journey <span class="dim" style="color:#e0c690">(unlimited money, resurrect, edit anything; scored separately)</span>',cls:'red',f:()=>{SETUP.god=true;pickPro();}}];
  if(sv)o.push({t:`Continue the journey (${esc(sv.members[0].name)}, ${Math.round(sv.miles)} miles, day ${sv.day}${sv.god?', GOD MODE':''})`,f:()=>{G=sv;if(!G.started)G.started=true;Q.length=0;menu();}});
  o.push({t:'How the trail works',f:howTo});
- o.push(layoutToggleOpt(showTitle));
  o.push({t:'Hall of the Remembered',f:hall});
  const ascii=`<div class="asc">      ___________________
      /  S A N T A   F E  \\
@@ -9623,7 +9685,7 @@ function showTitle(){
 function howTo(){
  const sec=(t,b)=>`<h3 class="hh">${t}</h3>${b}`;
  show({title:'How the Trail Works',art:'trail',html:
- sec('The goal',`<p>Get your party to Santa Fe alive. It is 800 miles. The snow closes the trail in January.</p><p><b>Layout:</b> the title menu and the in-game Menu have a <i>Layout: New / Classic</i> toggle, remembered on this device. New puts the main Next or Continue button in a consistent spot at the bottom of the panel (sticky on a phone). Classic is the original layout, unchanged, if you want it back.</p><p><b>Controls:</b> tap the buttons, or press the number keys 1–9 and 0. Tap a name or portrait in the party strip to talk to them. During a hunt: tap to aim and fire, or use the arrow keys and Space.</p><p><b>What matters:</b> food, oxen, medicine, pace and rations. But also <b>trust</b> and <b>morale</b>, which you cannot see on a meter, only in what people say, what they refuse, and what they do when you aren't looking.</p>`)+
+ sec('The goal',`<p>Get your party to Santa Fe alive. It is 800 miles. The snow closes the trail in January.</p><p><b>Controls:</b> tap the buttons, or press the number keys 1–9 and 0. Tap a name or portrait in the party strip to talk to them. During a hunt: tap to aim and fire, or use the arrow keys and Space.</p><p><b>What matters:</b> food, oxen, medicine, pace and rations. But also <b>trust</b> and <b>morale</b>, which you cannot see on a meter, only in what people say, what they refuse, and what they do when you aren't looking.</p>`)+
  sec('Your companions',`<p>You choose from one to eleven companions before you leave (a party of two to twelve, including you). In God Mode you can add more, up to sixteen people in all. Each has a <b>personality</b> (Stoic, Anxious, Bitter Veteran, Drifter, Devout, Cheerful, Complainer, Brawler, Bookish, Schemer, Healer, Haunted), a <b>gender</b>, a <b>relationship</b> to you, an <b>age</b> and a <b>face</b>. The same personality can travel with you twice. Each personality has its own backstory, fears, secrets, topics and way of talking, and they banter with each other around the fire.</p><p><b>Ages</b> matter. Children and the elderly are more fragile and slower at hard labor; the young recover quickly; the experienced shoot better. Relationships must make sense: a parent is older than a child, a spouse is an adult, and the setup screen warns you and adjusts if you ask for the impossible. A spouse is always the opposite gender of the leader, and there is only one.</p><p><b>Faces:</b> on the setup screen tap <i>Look…</i> to choose skin, hair, hat, clothes, glasses and scars (and a beard, for men), or tap <i>Randomize</i>. Hair and clothing are offered by gender — men get masculine cuts and coats, not pigtails, dresses or bonnets; women get styles, dresses, bonnets and shawls, not short men's cuts or beards. Portraits show who is well, sick, hurt, dead or gone.</p>`)+
  sec('Talking',`<p><b>Talk to your party</b> as often as you can. Pick a topic from the list: some open only when they trust you, some only when they are desperate. Everything told is remembered.</p><p><b>A word to them:</b> on the Talk screen are buttons for <i>Praise</i>, <i>Comfort</i>, <i>Apologize</i>, <i>Insult</i>, <i>Threaten</i>. Each person answers in character, and what you say counts. Kind words and honest apologies raise trust; insults and threats lower it, and a threatened person may shrink, snap back, or tell the others. The same word, repeated, wears thin. They remember what you did on the trail: the dead, the abandoned, the hungry days, and any betrayal — theirs, or yours.</p>`)+
  sec('Managing the party',`<p>Open <i>The Party</i> from the main menu to check health and mood, give medicine (from The Party, Supplies &amp; Health, or an illness scene — one dose, which improves or often cures), talk, or make the worst choices: <b>abandon</b> someone on the trail (any companion, children included), do <b>the unthinkable</b>, or — darker still — <b>use them</b>: sell, trade, overwork, strike, shackle, steal from, frame, or otherwise betray a companion. Shackles can be bought cheaply at stores and from roadside traders. Children cannot be sold, traded for passage, forced into labor, left as bait, struck, or shackled. Whatever you do is witnessed. Trust that falls too low leads to refusals, mutiny, desertion, or a betrayal of their own. Watch for missing food, whispers, a look that does not match the words.</p>`)+
@@ -9637,13 +9699,13 @@ function hall(){
  show({title:'Hall of the Remembered',art:'grave',noPorts:true,html:(sc.length?`<div class="log" style="max-height:none">${sc.map(row).join('')}</div>`:'<p class="dim">Nobody has finished yet. The prairie is patient.</p>')+`<hr class="s"><p class="dim"><b>God Mode runs</b> <span class="godtag">kept separate</span></p>`+(gs.length?`<div class="log" style="max-height:none">${gs.map(row).join('')}</div>`:'<p class="dim">None.</p>'),opts:[{t:'Back',f:showTitle}],esc:0});
 }
 function pickPro(){
- const o=PROS.map(p=>({t:`<b>${p.n}</b> — ${money(p.money)} <span class="dim" style="color:#e0c690">(score ×${p.mult})</span><br><span style="font-weight:normal;font-size:14px">${p.d}</span>`,f:()=>{SETUP.pro=p.id;pickNames();}}));
+ const o=PROS.map(p=>({t:`<b>${p.n}</b> — ${money(p.money)} <span class="dim" style="color:#e0c690">(score ×${p.mult})</span><span class="btn-sub">${p.d}</span>`,f:()=>{SETUP.pro=p.id;pickNames();}}));
  o.push({t:'Back',f:showTitle});
  show({title:'Who Are You?'+(SETUP.god?' <span class="godtag">GOD MODE</span>':''),art:'title',html:'<p>Mr. Tull, the Independence outfitter, looks you up and down. "And what do you do," he asks, "when you\'re not about to die on the Santa Fe Trail?"</p>',opts:o,esc:o.length-1});
 }
 function pickMonth(){
  const M=[[2,'March 1','Frost, mud, snow. Early grass is thin. You\'ll be first on the trail, and the coldest.'],[3,'April 1','Rain and rivers in flood. The grass comes in.'],[4,'May 1','The usual departure. Mild weather, high rivers, plenty of company.'],[5,'June 1','Heat, dust, and cholera season. But the rivers have fallen.']];
- const o=M.map(x=>({t:`<b>${x[1]}</b><br><span style="font-weight:normal;font-size:14px">${x[2]}</span>`,f:()=>startNew(x[0])}));
+ const o=M.map(x=>({t:`<b>${x[1]}</b><span class="btn-sub">${x[2]}</span>`,f:()=>startNew(x[0])}));
  o.push({t:'Back',f:pickNames});
  show({title:'When Do You Leave?',art:'trail',html:'<p>The trail closes with the snows, around the new year. Leave early and freeze. Leave late and burn. Leave right and still not be sure.</p>',opts:o,esc:o.length-1});
 }
