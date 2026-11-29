@@ -1,5 +1,5 @@
 /* Santa Fe Way PWA — versioned offline cache */
-const CACHE = 'sfw-pwa-v125';
+const CACHE = 'sfw-pwa-v132';
 const ASSETS = [
   './',
   './index.html',

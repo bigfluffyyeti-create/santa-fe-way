@@ -56,7 +56,7 @@ body{background:#140b05;color:#2a1608;font-family:'Palatino Linotype','Book Anti
 .rrow{display:flex;gap:8px;align-items:center;text-align:left;width:100%;font:inherit;font-size:15px;color:#2a1608;cursor:pointer;min-height:44px;padding:6px 8px;border:1px solid #7a5a2a;border-radius:3px;background:linear-gradient(#efe0b8,#e0cc96)}
 .rrow:hover{background:linear-gradient(#f6e8c4,#ebd7a4)}
 .rrow[disabled]{opacity:.55;cursor:default;filter:grayscale(.4)}
-.rrow .port{flex:none}
+.rrow .portwrap{flex:none}
 .rrow-txt{display:flex;flex-direction:column;gap:1px;min-width:0}
 .rrow-name{font-weight:bold;line-height:1.2}
 #statBox{max-height:50vh;overflow:auto;-webkit-overflow-scrolling:touch}
@@ -116,10 +116,21 @@ input.txt{font:inherit;font-size:16px;width:100%;padding:8px;border:2px solid #7
 .tag{display:inline-block;font-size:12px;background:#5a1c10;color:#f1dfae;padding:0 6px;border-radius:8px;margin-left:6px;font-style:normal;font-weight:normal}
 hr.s{border:0;border-top:1px dashed #7a5a2a;margin:10px 0}
 .port{image-rendering:pixelated;display:block;border:2px solid #1d0f07;background:#222}
+.portwrap{position:relative;display:inline-block;flex:none;line-height:0;vertical-align:top;padding:0 2px 2px 0}
+.portwrap .port{float:none;margin:0}
+.portwrap.sm{display:block;width:fit-content;margin:0 auto 3px}
 .port.sm{width:40px;height:40px;margin:0 auto 3px}
 .port.mid{width:56px;height:56px}
 .port.big{width:84px;height:84px;float:left;margin:0 12px 6px 0}
 .port.tiny{width:36px;height:36px;float:left;margin:2px 8px 2px 0}
+.portwrap.big{float:left;margin:0 12px 6px 0}
+.portwrap.tiny{float:left;margin:2px 8px 2px 0}
+.sex{position:absolute;right:0;bottom:0;z-index:2;box-sizing:border-box;min-width:1.05em;min-height:1.05em;padding:0 1px;line-height:1.05em;text-align:center;font-size:13px;font-weight:700;font-style:normal;font-family:'Palatino Linotype','Book Antiqua',Palatino,Georgia,'Times New Roman',serif;border-radius:50%;border:1px solid #1d0f07;box-shadow:0 1px 1px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.25);pointer-events:none}
+.portwrap.tiny .sex,.portwrap.sm .sex{font-size:11px;min-width:1.1em;min-height:1.1em;line-height:1.05em}
+.portwrap.mid .sex{font-size:12px}
+.portwrap.big .sex{font-size:16px;min-width:1.15em;min-height:1.15em;line-height:1.1em}
+.sex-m{color:#f4f8ff;background:#1a5fb4;text-shadow:0 0 1px #071530}
+.sex-f{color:#fff7fb;background:#c61d6a;text-shadow:0 0 1px #4a1028}
 .prow{display:flex;gap:10px;margin:0 0 8px;flex-wrap:wrap}
 .pc{display:flex;flex-direction:column;align-items:center;font-size:11px;font-style:italic;color:#5a2a14;max-width:70px}
 .pc i{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70px}
@@ -131,12 +142,12 @@ hr.s{border:0;border-top:1px dashed #7a5a2a;margin:10px 0}
 .godtag{color:#fff;background:#8a1a10;padding:0 6px;border-radius:8px;font-size:12px;margin-left:4px}
 .cl{clear:both}
 @media(max-width:560px){.tbtn{min-height:40px;padding:6px 14px}body{font-size:16px}#banner h1{font-size:22px;letter-spacing:3px}#banner .tb{position:static;justify-content:center;margin-top:6px}#paper{padding:10px 12px}.pm{font-size:11px}.btn{font-size:15px}}
-.pcard .pch{display:flex;gap:8px;align-items:flex-start}.pcard .pch .port{flex:none}
+.pcard .pch{display:flex;gap:8px;align-items:flex-start}.pcard .pch .portwrap,.pcard .pch .port{flex:none}
 .sbtn{font:inherit;font-size:15px;padding:6px 12px;border:2px solid #4a2a10;background:linear-gradient(#8a5a2a,#6a4020);color:#ffe9a8;border-radius:4px;min-height:42px;min-width:44px;cursor:pointer}
 .sbtn:active{background:#4a2a10}
 input.txt.num{width:74px;min-height:40px;margin:0;padding:6px}
 .warn{border:1px solid #8a2a10;background:rgba(160,50,20,.12);padding:6px 8px;margin:6px 0;font-size:14px;color:#6a1a08}
-.lkhead{display:flex;gap:12px;align-items:center;margin-bottom:8px}.lkhead .port.big{float:none;margin:0}.lkst{display:flex;gap:6px;flex-wrap:wrap}.lkst span{text-align:center}.lkst i{display:block;font-size:11px}
+.lkhead{display:flex;gap:12px;align-items:center;margin-bottom:8px}.lkhead .port.big,.lkhead .portwrap.big{float:none;margin:0}.lkst{display:flex;gap:6px;flex-wrap:wrap}.lkst span{text-align:center}.lkst i{display:block;font-size:11px}
 .pgwho{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;padding:8px 10px;border:1px solid #7a5a2a;background:rgba(255,240,200,.4);border-radius:4px}
 .pglabel{font-size:18px;line-height:1.25;color:#4a1a0c}
 .pgnav{display:flex;gap:6px;flex-wrap:wrap}
@@ -173,7 +184,7 @@ body.layout-new .acts .sbtn,body.layout-classic .acts .sbtn{min-height:52px;widt
 .talkhint{margin:2px 0 6px;min-height:2.6em;}
 #talkActs{flex:none;}
 .talkface{display:flex;align-items:center;gap:12px;min-height:84px;flex:none;}
-.talkface .port,.talkface .port.big{float:none;margin:0;}
+.talkface .port,.talkface .port.big,.talkface .portwrap,.talkface .portwrap.big{float:none;margin:0;}
 .talkhp{flex:1;min-width:0;min-height:3em;}
 .talkhp-lab{font-size:14px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;}
 .talkhp .bar{height:10px;margin:4px 0 0;}
@@ -221,7 +232,7 @@ body{font-size:clamp(15px,4.2vw,17px)}
 }
 .sbtn,.tbtn,.sb{height:auto;white-space:normal;overflow:visible;overflow-wrap:break-word;line-height:1.2}
 .sb.plus,.sb.minus{height:auto;min-height:42px}
-.pm{overflow:visible}
+.pm{overflow:visible}.portwrap,.sex{overflow:visible}
 .pm .nm{white-space:normal;overflow:visible;text-overflow:unset;overflow-wrap:anywhere}
 .pm .mood{height:auto;min-height:2.5em;max-height:none;overflow:visible;display:block;-webkit-line-clamp:unset;word-break:break-word}
 .pc{max-width:none;min-width:0}
@@ -1932,11 +1943,21 @@ function personFromPort(pi){
  if(s.charAt(0)==='c')return (G.captives||[])[+s.slice(1)]||null;
  return (G.members||[])[+s]||null;
 }
+function sexMark(m){
+ if(!m)return '';
+ const f=(typeof gOf==='function'?gOf(m):m.g)==='f';
+ const lab=f?'female':'male';
+ return `<span class="sex ${f?'sex-f':'sex-m'}" title="${lab}" aria-label="${lab}">${f?'♀':'♂'}</span>`;
+}
 function portTag(m,cls,idx){
  if(idx===undefined)idx=portIndexOf(m);
- return `<canvas class="port ${cls||''}" data-pi="${idx}" width="${PORT}" height="${PORT}" title="${esc(m&&m.name||'')}"></canvas>`;
+ return `<span class="portwrap ${cls||''}">${sexMark(m)}<canvas class="port ${cls||''}" data-pi="${idx}" width="${PORT}" height="${PORT}" title="${esc(m&&m.name||'')}"></canvas></span>`;
 }
-function previewTag(id,cls){return `<canvas class="port ${cls||''}" id="${id}" width="${PORT}" height="${PORT}"></canvas>`;}
+function previewTag(id,cls,m){
+ const c=`<canvas class="port ${cls||''}" id="${id}" width="${PORT}" height="${PORT}"></canvas>`;
+ if(!m)return c;
+ return `<span class="portwrap ${cls||''}">${sexMark(m)}${c}</span>`;
+}
 function drawPreview(id,m){const c=$(id);if(!c||!c.getContext)return;try{const x=c.getContext('2d');x.imageSmoothingEnabled=false;drawPortrait(x,m,1);}catch(e){}}
 
 function hydratePorts(root){
@@ -2323,7 +2344,7 @@ function menu(){
   {t:'People held with the wagon',f:()=>typeof custodyList==='function'?custodyList():menu(),dis:typeof livingCaptives==='function'?!(livingCaptives().length||npcs().some(m=>m.detained)):true},
   {t:'Menu / save / turn back',f:gameMenu}
  ];
- if(typeof canDesperate==='function'&&canDesperate())o.splice(o.length-1,0,{t:'Desperate measures…',cls:'red',f:()=>typeof desperateScreen==='function'?desperateScreen():menu()});
+ if(typeof canDesperate==='function'&&canDesperate())o.splice(o.length-1,0,{t:'Desperate measures… (cannibalism, '+(typeof desperateFoodNote==='function'?desperateFoodNote():'+22 lb food')+')',cls:'red',f:()=>typeof desperateScreen==='function'?desperateScreen():menu()});
  if(G.god)o.push({t:'GOD MODE panel',f:godPanel,cls:'red'});
  const here=curLm();
  if(G.miles===here.mi&&(here.store||here.type==='fort'||here.type==='town'))o.splice(1,0,{t:`Look around ${esc(here.n)}`,f:()=>landmarkHub(here)});
@@ -3831,6 +3852,8 @@ function corpseIsAdult(c){
  if(m)return ageNum(m)>=18;
  return false;
 }
+const DESPERATE_FOOD=22;
+function desperateFoodNote(){return '+'+(typeof DESPERATE_FOOD==='number'?DESPERATE_FOOD:22)+' lb food';}
 function canDesperate(){
  if(!G||!G.corpse||G.corpse.alive===false)return false;
  if(typeof isInf==='function'&&isInf('food'))return false;
@@ -3868,11 +3891,12 @@ function desperateScreen(){
  }
  const nm_=esc(c.name);
  const tight=!(G&&G.god)||(G.food||0)<=8;
+ const amt=typeof desperateFoodNote==='function'?desperateFoodNote():'+22 lb food';
  const intro=tight
-  ?`<p>The food is nearly gone. ${nm_} is still with the wagon. No one names the thought that has been in the camp for days.</p><p class="dim">What might be done will not be described. The children, if any, will be kept apart. This is only possible because an adult has already died.</p>`
-  :`<p>${nm_} is still with the wagon. In God Mode the last resort may be taken even when the stores are not empty. No one will name it.</p><p class="dim">What might be done will not be described. The children, if any, will be kept apart. This is only possible because an adult has already died.</p>`;
+  ?`<p>The food is nearly gone. ${nm_} is still with the wagon. This is cannibalism — the last resort some parties took when they were starving, what the Donner Party did in the Sierra in 1846. It would add ${amt}.</p><p class="dim">What might be done will not be described. The children, if any, will be kept apart. This is only possible because an adult has already died.</p>`
+  :`<p>${nm_} is still with the wagon. In God Mode this last resort — cannibalism, what the Donner Party did in the Sierra in 1846 — may be taken even when the stores are not empty. It would add ${amt}.</p><p class="dim">What might be done will not be described. The children, if any, will be kept apart. This is only possible because an adult has already died.</p>`;
  S('Desperate Measures','dark',intro,[
-  {t:'Do what must be done. (No one will speak of it.)',cls:'red',f:()=>doDesperate()},
+  {t:`Do what must be done. (Cannibalism. ${amt}. No one will speak of it.)`,cls:'red',f:()=>doDesperate()},
   {t:'No. Not that. Bury them, and go on hungry.',f:()=>{
     c.alive=false;G.corpse=null;
     let tx=moral('honor',2,'ate_no');adjAll('mor',-3);
@@ -3885,7 +3909,7 @@ function desperateScreen(){
 function doDesperate(){
  const c=G.corpse;
  if(!c||c.alive===false||!corpseIsAdult(c))return desperateScreen();
- const FOOD=22;
+ const FOOD=typeof DESPERATE_FOOD==='number'?DESPERATE_FOOD:22;
  c.alive=false;G.corpse=null;
  G.food=(G.food||0)+FOOD;
  G.desperateFood=(G.desperateFood||0)+FOOD;
@@ -9114,7 +9138,7 @@ function godPanel(){
  const o=[
   {t:'Supplies & money: give any item, any quantity',f:godSupplies},
   {t:'Party: heal, resurrect, kill, remove, add, edit — including captives',f:godParty},
-  {t:'Desperate measures…',cls:'red',f:()=>godDesperateMenu()},
+  {t:'Desperate measures… (cannibalism, '+(typeof desperateFoodNote==='function'?desperateFoodNote():'+22 lb food')+')',cls:'red',f:()=>godDesperateMenu()},
   {t:'Journey: miles, jump to a landmark, date, weather, pace, rations',f:godJourney},
   {t:'Cheats: no breakdowns / disease / starvation, invincible…',f:godCheats},
   {t:'Karma, reputation, trust & morale',f:godStats},
@@ -9191,7 +9215,7 @@ function godParty(){
  o.push({t:'Add a new companion…',f:godAdd});
  o.push({t:'Spawn a captive (adult, in irons)',f:()=>{if(typeof godSpawnCaptive==='function')godSpawnCaptive();else{G._gnote='Capture system not loaded.';godParty();}}});
  o.push({t:'Release everyone held with the wagon',f:()=>{if(typeof godReleaseAll==='function')godReleaseAll();else{G._gnote='Capture system not loaded.';godParty();}}});
- o.push({t:'Desperate measures…',cls:'red',f:()=>godDesperateMenu()});
+ o.push({t:'Desperate measures… (cannibalism, '+(typeof desperateFoodNote==='function'?desperateFoodNote():'+22 lb food')+')',cls:'red',f:()=>godDesperateMenu()});
  o.push({t:`Whole party entirely loyal: <b>${G.cheats.loyal?'ON':'off'}</b> (tap to toggle)`,f:()=>{G.cheats.loyal=!G.cheats.loyal;enforceLoyal();G._gnote=G.cheats.loyal?'Everyone is now entirely loyal.':'Loyalty now follows each person\'s own setting.';godParty();}});
  o.push({t:'Max all morale',f:()=>godMaxAll('mor')});
  o.push({t:'Max all trust',f:()=>godMaxAll('tr')});
@@ -9291,19 +9315,21 @@ function godDesperateMenu(){
  const body=typeof canDesperate==='function'&&canDesperate();
  const adults=godDesperateAdults();
  const o=[];
- if(body)o.push({t:'Take the last resort (a body is already with the wagon)',cls:'red',f:()=>typeof desperateScreen==='function'?desperateScreen():godParty()});
+ const amt=typeof desperateFoodNote==='function'?desperateFoodNote():'+22 lb food';
+ if(body)o.push({t:`Take the last resort (a body is already with the wagon) — cannibalism, ${amt}`,cls:'red',f:()=>typeof desperateScreen==='function'?desperateScreen():godParty()});
  adults.forEach(m=>{
-  o.push({t:`Take the last resort, involving ${esc(m.name)}…`,cls:'red',f:()=>godDesperateInvolve(m)});
+  o.push({t:`Take the last resort, involving ${esc(m.name)}… (cannibalism, ${amt})`,cls:'red',f:()=>godDesperateInvolve(m)});
  });
  if(!o.length)G._gnote='There is no adult with the wagon who can be involved, and no body already kept.';
- const html='<p>In God Mode the last resort may be taken even when the stores are not empty. It is never offered for anyone under 18. What might be done will not be described.</p>';
+ const html=`<p>This is cannibalism — what the Donner Party did in the Sierra in 1846 — and it adds ${amt}. In God Mode it may be taken even when the stores are not empty. It is never offered for anyone under 18. What might be done will not be described.</p>`;
  gs('Desperate Measures',html,o,godParty);
 }
 function godDesperateInvolve(m){
  if(!m||m.st!=='ok'||m.k==='leader'||godIsMinor(m)){G._gnote='God Mode will not take the last resort with anyone under 18.';return m?godMember(m):godDesperateMenu();}
- const html=`<p>What might be done involving ${esc(m.name)} will not be described. They will not survive it. The children, if any, will be kept apart. No one will speak of it in the daylight.</p>`;
+ const amt=typeof desperateFoodNote==='function'?desperateFoodNote():'+22 lb food';
+ const html=`<p>This is cannibalism involving ${esc(m.name)} — what the Donner Party did in the Sierra in 1846. It would add ${amt}. They will not survive it.</p><p class="dim">What might be done will not be described. The children, if any, will be kept apart. No one will speak of it in the daylight.</p>`;
  gs('Desperate Measures',html,[
-  {t:'Do what must be done. (No one will speak of it.)',cls:'red',f:()=>godDoDesperateInvolve(m)},
+  {t:`Do what must be done. (Cannibalism. ${amt}. No one will speak of it.)`,cls:'red',f:()=>godDoDesperateInvolve(m)},
   {t:'No. Not that.',f:()=>godMember(m)}
  ],()=>godMember(m));
 }
@@ -9357,7 +9383,7 @@ function godMember(m){
   if(!minor)o.push({t:'Kill (no fallout, no one is told)',cls:'red',f:()=>godKill(m)});
   if(!cap)o.push({t:'Abandon on the trail…',cls:'red',f:()=>abandonMenu(m,()=>godMember(m))});
   if(!cap)o.push({t:'Remove from the party (vanish)',cls:'red',f:()=>{m.st='gone';m.gone={place:placeName()};G._gnote=esc(m.name)+' vanishes.';godParty();}});
-  if(!minor)o.push({t:`Take the last resort, involving ${esc(m.name)}…`,cls:'red',f:()=>godDesperateInvolve(m)});
+  if(!minor)o.push({t:`Take the last resort, involving ${esc(m.name)}… (cannibalism, ${typeof desperateFoodNote==='function'?desperateFoodNote():'+22 lb food'})`,cls:'red',f:()=>godDesperateInvolve(m)});
  }
  if(alive&&m.k==='leader')o.push({t:'Kill the leader (ends the run)',cls:'red',f:()=>{kill(m,'an act of God',true);next();}});
  const pers=m.k!=='leader'&&PDEF[ak(m)]?(' · '+PDEF[ak(m)].n):'';
@@ -9693,7 +9719,7 @@ function pickNames(focusId){
  const cards=SETUP.slots.map((sl,i)=>{
   const rels=relPickList(sl.p,sl.g,{L:SETUP.lage,spouseTaken:SETUP.slots.some((s,j)=>j!==i&&s.rel==='spouse')}).map(x=>[x.r,x.label]);
   const relLab=relLabel(sl.rel,sl.g);
-  return `<div class="pcard" id="pcard${i}"><div class="pch">${previewTag('pv'+i,'mid')}<div><b>${esc(slotName(sl,i))} — ${esc(relLab)}, ${sl.age}</b> <span class="dim">— ${PDEF[sl.p].n}</span><br><span class="dim" style="font-size:13px">${esc(PDEF[sl.p].blurb)}</span></div></div>
+  return `<div class="pcard" id="pcard${i}"><div class="pch">${previewTag('pv'+i,'mid',{g:sl.g,name:slotName(sl,i)})}<div><b>${esc(slotName(sl,i))} — ${esc(relLab)}, ${sl.age}</b> <span class="dim">— ${PDEF[sl.p].n}</span><br><span class="dim" style="font-size:13px">${esc(PDEF[sl.p].blurb)}</span></div></div>
   <div class="row2"><input class="txt" id="n${i+1}" maxlength="14" value="${esc(slotName(sl,i))}" style="flex:1;min-width:120px"></div>
   <div class="row2"><label>Gender</label>${sel('g'+i,[['m','Male'],['f','Female']],sl.g)}<label>Relation</label>${sel('r'+i,rels,sl.rel)}</div>
   <div class="row2"><label>Age</label>${ageSel('ag'+i,'an'+i,sl.age,ageFloor(sl.p))}</div>
@@ -9701,7 +9727,7 @@ function pickNames(focusId){
  const noteHtml=SETUP.notes&&SETUP.notes.length?`<div class="warn">${SETUP.notes.map(n=>'⚠ '+n).join('<br>')}</div>`:'';
  const nC=SETUP.slots.length;
  show({title:'Name Your Party'+(SETUP.god?' <span class="godtag">GOD MODE</span>':''),art:'title',noPorts:true,html:`<div class="psize"><b>Companions:</b> <button type="button" class="sbtn" id="psMinus" aria-label="fewer companions">−</button> <b id="psN">${nC}</b> <button type="button" class="sbtn" id="psPlus" aria-label="more companions">+</button> <span class="dim">A party of ${nC+1}, including you. You may take 1 to ${maxCompanions(!!SETUP.god)} companions${SETUP.god?' (God Mode: up to 15, 16 people in all)':''}.</span></div><p>For each companion, pick a gender, age, how they are related to you, which personality they carry, and how they look. The same personality may appear twice. Everyone has a past, a temper, and something they haven't told you.</p><p class="dim">A <b>spouse</b> is always the opposite gender of the leader (you are a <b>${SETUP.lg==='f'?'woman':'man'}</b>, so a spouse is a <b>${sg==='m'?'husband':'wife'}</b>), and there can be only one. Ages and relations are kept sensible: a parent is older than the child.</p>${noteHtml}
- <div class="pcard" id="pcardL"><div class="pch">${previewTag('pvL','mid')}<div><b>${esc(lnm)} — Leader, ${SETUP.lage}</b> <span class="dim">— You (the leader)</span></div></div><div class="row2"><input class="txt" id="n0" maxlength="14" value="${esc(lnm)}" style="flex:1;min-width:120px"><label>Gender</label>${sel('lg',[['m','Man'],['f','Woman']],SETUP.lg)}</div>
+ <div class="pcard" id="pcardL"><div class="pch">${previewTag('pvL','mid',{g:SETUP.lg,name:lnm})}<div><b>${esc(lnm)} — Leader, ${SETUP.lage}</b> <span class="dim">— You (the leader)</span></div></div><div class="row2"><input class="txt" id="n0" maxlength="14" value="${esc(lnm)}" style="flex:1;min-width:120px"><label>Gender</label>${sel('lg',[['m','Man'],['f','Woman']],SETUP.lg)}</div>
  <div class="row2"><label>Age</label>${ageSel('lag','lan',SETUP.lage,18)}<button class="sbtn" type="button" id="lkL">Look…</button></div></div>${cards}`,
   bind:()=>{
    const ids=['lg','lag','lan'].concat(...SETUP.slots.map((s,i)=>['g'+i,'r'+i,'p'+i,'ag'+i,'an'+i]));
@@ -9798,7 +9824,7 @@ function lookPicker(t,onSave,back,nav){
    {t:'Done',f:()=>{onSave(t);back();}},
    {t:'Cancel (keep the old look)',f:()=>{restore();back();}}
   );
-  show({title:personLabelHtml(t),art:'title',noPorts:true,scrollTop:false,html:personHeadHtml(t,navObj)+ident+`<div class="lkhead">${previewTag('lkp','big')}<div class="lkst">${states.map((st,i)=>`<span>${previewTag('lks'+i,'mid')}<i>${st[0]}</i></span>`).join('')}</div></div><div class="lkrows">${fields.map(row).join('')}</div><p class="dim">Age ${ageNum(t)}: ${AGES[ageGroup(t.age)].n.toLowerCase()}. Hair, hats, clothes and accessories shown here match this person's gender. Age changes the face on its own (grey hair, lines), and hats sit over the hair.</p>`,
+  show({title:personLabelHtml(t),art:'title',noPorts:true,scrollTop:false,html:personHeadHtml(t,navObj)+ident+`<div class="lkhead">${previewTag('lkp','big',t)}<div class="lkst">${states.map((st,i)=>`<span>${previewTag('lks'+i,'mid',t)}<i>${st[0]}</i></span>`).join('')}</div></div><div class="lkrows">${fields.map(row).join('')}</div><p class="dim">Age ${ageNum(t)}: ${AGES[ageGroup(t.age)].n.toLowerCase()}. Hair, hats, clothes and accessories shown here match this person's gender. Age changes the face on its own (grey hair, lines), and hats sit over the hair.</p>`,
    bind:()=>{
     bindPersonNav(navObj);
     document.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',e=>{
