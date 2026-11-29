@@ -703,8 +703,12 @@ function rosterGroups(opts){
   if(typeof enslavedNow==='function'?enslavedNow(m):(relOf(m)==='enslaved'&&!m.freed&&relOf(m)!=='freed'))ens.push(m);
   else party.push(m);
  });
- const living=typeof livingCaptives==='function'?livingCaptives():(G&&G.captives||[]).filter(c=>c&&c.st==='ok');
- living.forEach(c=>{if(c)caps.push(c);});
+ const capOk=c=>{
+  if(!c)return false;
+  if(opts.includeGone)return c.st==='ok'||c.st==='dead';
+  return c.st==='ok';
+ };
+ (G&&G.captives||[]).forEach(c=>{if(capOk(c))caps.push(c);});
  return {party,ens,caps};
 }
 
@@ -731,11 +735,17 @@ function leadG(){try{if(G&&G.members&&G.members[0])return gOf(G.members[0]);}cat
 function leadAge(){try{if(G&&G.members&&G.members[0])return ageNum(G.members[0]);}catch(e){}return (typeof SETUP!=='undefined'&&SETUP.lage)||35;}
 function applyAgeSafety(m){
  if(!m||m.k==='leader'){if(m&&ageNum(m)<18)m.age=18;return m;}
- if(ageNum(m)>=18){if(typeof autoShackleIfNeeded==='function')autoShackleIfNeeded(m);return m;}
+ const cap=typeof isCaptive==='function'&&isCaptive(m)&&G&&(G.captives||[]).indexOf(m)>=0;
+ if(ageNum(m)>=18){
+  if(cap&&!m.shackled){m.shackled=true;m.boundHow=m.boundHow||'irons';}
+  else if(typeof autoShackleIfNeeded==='function')autoShackleIfNeeded(m);
+  return m;
+ }
  if(m.shackled||m.boundHow){m.shackled=false;m.boundHow=null;}
  if(m.detained){m.detained=false;m.detainUntil=null;m.detainReason=null;}
  if(m.labor)m.labor=null;
  if(m.cutRation){m.cutRation=false;m.cutKnown=false;}
+ if(cap)return m;
  const L=leadAge();
  const f=fitAgeRel(ak(m),relOf(m),ageNum(m),L);
  if(f.rel!==relOf(m))m.rel=f.rel;
@@ -3824,7 +3834,7 @@ function corpseIsAdult(c){
 function canDesperate(){
  if(!G||!G.corpse||G.corpse.alive===false)return false;
  if(typeof isInf==='function'&&isInf('food'))return false;
- if(G.food>8)return false;
+ if(!(G.god)&&G.food>8)return false;
  if((G.corpse.age||0)>5)return false;
  return corpseIsAdult();
 }
@@ -3857,7 +3867,11 @@ function desperateScreen(){
   return S('Not That','grave','<p>Whatever hunger suggested, that is not a road this party will take. You bury them, and go on.</p>',[cont()]);
  }
  const nm_=esc(c.name);
- S('Desperate Measures','dark',`<p>The food is nearly gone. ${nm_} is still with the wagon. No one names the thought that has been in the camp for days.</p><p class="dim">What might be done will not be described. The children, if any, will be kept apart. This is only possible because an adult has already died.</p>`,[
+ const tight=!(G&&G.god)||(G.food||0)<=8;
+ const intro=tight
+  ?`<p>The food is nearly gone. ${nm_} is still with the wagon. No one names the thought that has been in the camp for days.</p><p class="dim">What might be done will not be described. The children, if any, will be kept apart. This is only possible because an adult has already died.</p>`
+  :`<p>${nm_} is still with the wagon. In God Mode the last resort may be taken even when the stores are not empty. No one will name it.</p><p class="dim">What might be done will not be described. The children, if any, will be kept apart. This is only possible because an adult has already died.</p>`;
+ S('Desperate Measures','dark',intro,[
   {t:'Do what must be done. (No one will speak of it.)',cls:'red',f:()=>doDesperate()},
   {t:'No. Not that. Bury them, and go on hungry.',f:()=>{
     c.alive=false;G.corpse=null;
@@ -9099,7 +9113,8 @@ function godPanel(){
  const c=G.cheats;
  const o=[
   {t:'Supplies & money: give any item, any quantity',f:godSupplies},
-  {t:'Party: heal, resurrect, kill, remove, add, edit',f:godParty},
+  {t:'Party: heal, resurrect, kill, remove, add, edit — including captives',f:godParty},
+  {t:'Desperate measures…',cls:'red',f:()=>godDesperateMenu()},
   {t:'Journey: miles, jump to a landmark, date, weather, pace, rations',f:godJourney},
   {t:'Cheats: no breakdowns / disease / starvation, invincible…',f:godCheats},
   {t:'Karma, reputation, trust & morale',f:godStats},
@@ -9139,42 +9154,179 @@ function godItem(k){
  bind();
 }
 /* ---------- party ---------- */
+function godLiving(){
+ const caps=typeof livingCaptives==='function'?livingCaptives():(G.captives||[]).filter(c=>c&&c.st==='ok');
+ return (typeof crew==='function'?crew():(G.members||[]).filter(m=>m&&m.st==='ok')).concat(caps);
+}
+function godIsMinor(m){return !m||(typeof ageNum==='function'?ageNum(m):m.age)<18;}
+function godIsCaptive(m){return !!(typeof isCaptive==='function'&&isCaptive(m)&&(G.captives||[]).indexOf(m)>=0);}
+function godRosterRow(m){
+ const st=m.st==='ok'?'alive, health '+Math.round(m.hp):(m.st==='dead'?'dead':m.st==='left'?'left behind':(m.st||'gone'));
+ const extra=(m.shackled?(m.boundHow==='rope'?' · bound with rope':' · in irons'):'');
+ return `<button type="button" class="rrow" id="gmem-${esc(m.k)}" data-k="${esc(m.k)}">${typeof portTag==='function'?portTag(m,'tiny'):''}<span class="rrow-txt"><b class="rrow-name">${esc(m.name)}</b> <span class="dim">${esc((typeof roleName==='function'?roleName(m):'')+' · '+st+extra)}</span></span></button>`;
+}
+function godRosterHtml(){
+ const g=typeof rosterGroups==='function'?rosterGroups({includeGone:true}):{party:G.members||[],ens:[],caps:G.captives||[]};
+ const sec=(kind,list)=>{
+  if(!list||!list.length)return '';
+  return `<div class="rsec rsec-${kind}" data-sec="${kind}"><div class="rsec-h">${typeof rosterSecTitle==='function'?rosterSecTitle(kind):(kind==='cap'?'Captives':kind==='ens'?'Enslaved':'Party members')}</div><div class="rsec-rows">${list.map(godRosterRow).join('')}</div></div>`;
+ };
+ return `<div class="roster" id="godRoster"><p>Tap someone to edit them. Captives have their own section, and the same tools as anyone else in the party.</p>${sec('party',g.party)}${sec('ens',g.ens)}${sec('cap',g.caps)}</div>`;
+}
+function bindGodRoster(){
+ const root=typeof $==='function'?$('godRoster'):document.getElementById('godRoster');
+ if(!root)return;
+ const nodes=root.querySelectorAll('.rrow[data-k]');
+ for(let i=0;i<nodes.length;i++){
+  nodes[i].addEventListener('click',e=>{
+   if(e&&e.preventDefault)e.preventDefault();
+   const k=nodes[i].getAttribute('data-k');
+   const m=typeof personByKey==='function'?personByKey(k):null;
+   if(m)godMember(m);
+  });
+ }
+}
 function godParty(){
- const o=G.members.map((m,i)=>({id:'gmem-'+m.k,t:`${portTag(m,'tiny',i)}<span><b>${esc(m.name)}</b> <span class="dim">${roleName(m)} · ${m.st==='ok'?'alive, health '+Math.round(m.hp):(m.st==='dead'?'dead':m.st==='left'?'left behind':'gone')}</span></span>`,f:()=>godMember(m)}));
+ const o=[];
  o.push({t:'Add a new companion…',f:godAdd});
  o.push({t:'Spawn a captive (adult, in irons)',f:()=>{if(typeof godSpawnCaptive==='function')godSpawnCaptive();else{G._gnote='Capture system not loaded.';godParty();}}});
  o.push({t:'Release everyone held with the wagon',f:()=>{if(typeof godReleaseAll==='function')godReleaseAll();else{G._gnote='Capture system not loaded.';godParty();}}});
-
+ o.push({t:'Desperate measures…',cls:'red',f:()=>godDesperateMenu()});
  o.push({t:`Whole party entirely loyal: <b>${G.cheats.loyal?'ON':'off'}</b> (tap to toggle)`,f:()=>{G.cheats.loyal=!G.cheats.loyal;enforceLoyal();G._gnote=G.cheats.loyal?'Everyone is now entirely loyal.':'Loyalty now follows each person\'s own setting.';godParty();}});
  o.push({t:'Max all morale',f:()=>godMaxAll('mor')});
  o.push({t:'Max all trust',f:()=>godMaxAll('tr')});
  o.push({t:'Max all health',f:()=>godMaxAll('hp')});
- o.push({t:'Heal & cure everyone alive',f:()=>{crew().forEach(m=>{m.hp=100;m.ail=null;});G._gnote='Everyone alive is hale.';log('God Mode: healed and cured everyone alive.');godParty();}});
- o.push({t:'Bring back everyone who is dead, left or gone',f:()=>{G.members.forEach(m=>{if(m.st!=='ok')godRevive(m,true);});G._gnote='The party is whole again.';godParty();}});
- gs('The Party','<p>Tap someone to edit them.</p>',o,godPanel);
+ o.push({t:'Heal & cure everyone alive',f:()=>{godLiving().forEach(m=>{m.hp=100;m.ail=null;});G._gnote='Everyone alive is hale.';log('God Mode: healed and cured everyone alive.');godParty();}});
+ o.push({t:'Bring back everyone who is dead, left or gone',f:()=>{
+  (G.members||[]).forEach(m=>{if(m.st!=='ok')godRevive(m,true);});
+  (G.captives||[]).forEach(m=>{if(m.st==='dead'||m.st==='gone')godRevive(m,true);});
+  G._gnote='The party is whole again.';godParty();
+ }});
+ gs('The Party',godRosterHtml(),o,godPanel,bindGodRoster);
  if(G._focusMember){const k=G._focusMember;G._focusMember=null;highlightLookCard('gmem-'+k);setTimeout(()=>highlightLookCard('gmem-'+k),40);}
 }
 function godMaxAll(f){
  const label=f==='mor'?'morale':f==='tr'?'trust':'health';
- crew().forEach(m=>{if(f==='tr'&&m.k==='leader')return;m[f]=100;});
+ godLiving().forEach(m=>{if(f==='tr'&&m.k==='leader')return;m[f]=100;});
  enforceLoyal();
  G._gnote='Everyone alive is at maximum '+label+'.';
- log('God Mode: maxed '+label+' for every living party member.');
+ log('God Mode: maxed '+label+' for every living soul with the wagon.');
  godParty();
 }
 function godRevive(m,quiet){
- if(m.st==='ok')return;
+ if(!m||m.st==='ok')return;
  m.st='ok';m.hp=Math.max(60,m.hp||0);m.ail=null;m.mor=Math.max(m.mor,50);m.death=null;m.left=null;m.gone=null;m.arrested=false;
- const i=G.bq.indexOf(m);if(i>=0)G.bq.splice(i,1);
- G.graves=G.graves.filter(g=>g.name!==m.name);
- G.lowTrDays[m.k]=0;
+ if(G.bq){const i=G.bq.indexOf(m);if(i>=0)G.bq.splice(i,1);}
+ if(G.graves)G.graves=G.graves.filter(g=>g.name!==m.name);
+ if(G.lowTrDays)G.lowTrDays[m.k]=0;
  if(m.k==='child'){G.flags.childDied=false;}
  if(m.rel==='spouse')G.flags.spouseDied=false;
- log(`${m.name} returned to the party.`);
+ if(godIsCaptive(m)&&ageNum(m)>=18&&!m.shackled){m.shackled=true;m.boundHow=m.boundHow||'irons';}
+ log(`${m.name} ${godIsCaptive(m)?'is among the living again.':'returned to the party.'}`);
  if(!quiet)G._gnote=`${esc(m.name)} lives again.`;
 }
+function godKill(m){
+ if(!m||m.st!=='ok')return godParty();
+ if(m.k==='leader'){kill(m,'an act of God',true);next();return;}
+ if(godIsMinor(m)){G._gnote='God Mode will not kill anyone under 18.';return godMember(m);}
+ if(godIsCaptive(m)){
+  m.st='dead';m.hp=0;m.ail=null;
+  m.death={day:G.day,mi:Math.round(G.miles),cause:'an act of God',place:placeName(),date:dateStr(),body:'unburied'};
+  log(`${m.name} is dead.`);
+ }else{
+  kill(m,'an act of God',true);
+ }
+ G._gnote=esc(m.name)+' is dead.';
+ Q.length=0;
+ godParty();
+}
+function godUniqueKey(){
+ const used={};
+ (G.members||[]).forEach(x=>{if(x&&x.k)used[x.k]=1;});
+ (G.captives||[]).forEach(x=>{if(x&&x.k)used[x.k]=1;});
+ let i=(G.members||[]).length,k;
+ do{k='x'+i;i++;}while(used[k]);
+ return k;
+}
+function godCaptiveJoin(c,enslaved){
+ if(!godIsCaptive(c)||c.st!=='ok')return godParty();
+ if(enslaved&&godIsMinor(c)){G._gnote='God Mode will not enslave anyone under 18.';return godMember(c);}
+ if((G.members||[]).length>=maxParty(true)){G._gnote='The wagon is full ('+maxParty(true)+' people).';return godMember(c);}
+ const i=(G.captives||[]).indexOf(c);
+ if(i>=0)G.captives.splice(i,1);
+ c.st='ok';
+ c.k=godUniqueKey();
+ if(enslaved){
+  c.rel='enslaved';c.freed=false;c.tr=Math.min(c.tr||22,22);
+  if(!godIsMinor(c)){c.shackled=true;c.boundHow=c.boundHow||'irons';}
+  else{c.shackled=false;c.boundHow=null;}
+  log(`${c.name} is now held as an enslaved member of the party.`);
+  G._gnote=esc(c.name)+' is now enslaved and travels with the party.';
+ }else{
+  c.rel='stranger';c.shackled=false;c.boundHow=null;c.detained=false;
+  c.tr=Math.max(c.tr||0,40);c.mor=Math.max(c.mor||0,40);
+  log(`${c.name} is made a party member.`);
+  G._gnote=esc(c.name)+' joins the party as a stranger. You can still change their relationship.';
+ }
+ if(!c.said)c.said={};if(!c.conf)c.conf={};if(!c.sec)c.sec={};if(!c.fl)c.fl={};if(!c.mem)c.mem=[];
+ if(c.loyal==null)c.loyal=false;
+ if(typeof pickBs==='function'&&!c.bs)pickBs(c);
+ if(!c.look&&typeof randomLook==='function')c.look=randomLook(gOf(c),ageG(c));
+ G.members.push(c);
+ if(G.lowTrDays)G.lowTrDays[c.k]=0;
+ godMember(c);
+}
+function godCaptiveFree(c){
+ if(!godIsCaptive(c))return godParty();
+ c.st='released';c.shackled=false;c.boundHow=null;
+ log(`You released captive ${c.name}.`);
+ G._gnote=esc(c.name)+' is free to go.';
+ godParty();
+}
+function godDesperateAdults(){
+ const list=(typeof personRoster==='function'?personRoster({}):godLiving()).filter(m=>m&&m.st==='ok'&&m.k!=='leader'&&!godIsMinor(m));
+ return list;
+}
+function godDesperateMenu(){
+ const body=typeof canDesperate==='function'&&canDesperate();
+ const adults=godDesperateAdults();
+ const o=[];
+ if(body)o.push({t:'Take the last resort (a body is already with the wagon)',cls:'red',f:()=>typeof desperateScreen==='function'?desperateScreen():godParty()});
+ adults.forEach(m=>{
+  o.push({t:`Take the last resort, involving ${esc(m.name)}…`,cls:'red',f:()=>godDesperateInvolve(m)});
+ });
+ if(!o.length)G._gnote='There is no adult with the wagon who can be involved, and no body already kept.';
+ const html='<p>In God Mode the last resort may be taken even when the stores are not empty. It is never offered for anyone under 18. What might be done will not be described.</p>';
+ gs('Desperate Measures',html,o,godParty);
+}
+function godDesperateInvolve(m){
+ if(!m||m.st!=='ok'||m.k==='leader'||godIsMinor(m)){G._gnote='God Mode will not take the last resort with anyone under 18.';return m?godMember(m):godDesperateMenu();}
+ const html=`<p>What might be done involving ${esc(m.name)} will not be described. They will not survive it. The children, if any, will be kept apart. No one will speak of it in the daylight.</p>`;
+ gs('Desperate Measures',html,[
+  {t:'Do what must be done. (No one will speak of it.)',cls:'red',f:()=>godDoDesperateInvolve(m)},
+  {t:'No. Not that.',f:()=>godMember(m)}
+ ],()=>godMember(m));
+}
+function godDoDesperateInvolve(m){
+ if(!m||m.st!=='ok'||m.k==='leader'||godIsMinor(m)){G._gnote='God Mode will not take the last resort with anyone under 18.';return m?godMember(m):godDesperateMenu();}
+ G.corpse={who:m.k,name:m.name,age:0,personAge:ageNum(m),alive:true,g:gOf(m)};
+ if(godIsCaptive(m)){
+  m.st='dead';m.hp=0;m.ail=null;
+  m.death={day:G.day,mi:Math.round(G.miles),cause:'an act of God',place:placeName(),date:dateStr(),body:'unburied'};
+  log(`${m.name} is dead.`);
+ }else{
+  kill(m,'an act of God',true);
+ }
+ Q.length=0;
+ if(typeof doDesperate==='function')doDesperate();
+ else godParty();
+}
+
 function godMember(m){
- const i=G.members.indexOf(m);
+ if(!m)return godParty();
+ const cap=godIsCaptive(m);
+ const minor=godIsMinor(m);
+ const i=cap?-1:G.members.indexOf(m);
  const alive=m.st==='ok';
  const nav=personNavOf(m,godMember,{includeGone:true});
  const o=personNavOpts(nav);
@@ -9192,14 +9344,24 @@ function godMember(m){
  o.push({t:'Edit name…',f:()=>godName(m)});
  o.push({t:`Gender: ${gOf(m)==='f'?'female':'male'} (toggle)`,f:()=>godGender(m)});
  if(m.k!=='leader')o.push({t:'Change personality…',f:()=>godPers(m,0)});
- if(m.k!=='leader')o.push({t:`Relationship: ${roleName(m)} (change)`,f:()=>godRel(m)});
+ if(m.k!=='leader'&&!cap)o.push({t:`Relationship: ${roleName(m)} (change)`,f:()=>godRel(m)});
+ if(alive&&cap){
+  o.push({t:'Make a party member…',f:()=>godCaptiveJoin(m,false)});
+  if(!minor)o.push({t:'Make enslaved…',f:()=>godCaptiveJoin(m,true)});
+  if(!minor&&m.shackled)o.push({t:'Remove the irons',f:()=>{m.shackled=false;m.boundHow=null;G._gnote=esc(m.name)+' is unshackled.';godMember(m);}});
+  if(!minor&&!m.shackled)o.push({t:'Put in irons',f:()=>{m.shackled=true;m.boundHow='irons';G._gnote=esc(m.name)+' is in irons.';godMember(m);}});
+  o.push({t:'Free / release',f:()=>godCaptiveFree(m)});
+  o.push({t:'Remove (vanish)',cls:'red',f:()=>{m.st='gone';G._gnote=esc(m.name)+' vanishes.';godParty();}});
+ }
  if(alive&&m.k!=='leader'){
-  o.push({t:'Kill (no fallout, no one is told)',cls:'red',f:()=>{kill(m,'an act of God',true);G._gnote=esc(m.name)+' is dead.';Q.length=0;godParty();}});
-  o.push({t:'Abandon on the trail…',cls:'red',f:()=>abandonMenu(m,()=>godMember(m))});
-  o.push({t:'Remove from the party (vanish)',cls:'red',f:()=>{m.st='gone';m.gone={place:placeName()};G._gnote=esc(m.name)+' vanishes.';godParty();}});
+  if(!minor)o.push({t:'Kill (no fallout, no one is told)',cls:'red',f:()=>godKill(m)});
+  if(!cap)o.push({t:'Abandon on the trail…',cls:'red',f:()=>abandonMenu(m,()=>godMember(m))});
+  if(!cap)o.push({t:'Remove from the party (vanish)',cls:'red',f:()=>{m.st='gone';m.gone={place:placeName()};G._gnote=esc(m.name)+' vanishes.';godParty();}});
+  if(!minor)o.push({t:`Take the last resort, involving ${esc(m.name)}…`,cls:'red',f:()=>godDesperateInvolve(m)});
  }
  if(alive&&m.k==='leader')o.push({t:'Kill the leader (ends the run)',cls:'red',f:()=>{kill(m,'an act of God',true);next();}});
- gs(personLabelHtml(m),personHeadHtml(m,nav)+`<div>${portTag(m,'big',i)}<p>${roleName(m)} · age ${ageNum(m)}${m.k!=='leader'?' · '+PDEF[ak(m)].n:''}${isLoyal(m)?' · <b>loyal</b>':''} · ${alive?`health ${Math.round(m.hp)} · morale ${Math.round(m.mor)}${m.k!=='leader'?` · trust ${Math.round(m.tr)}`:''}${m.ail?' · '+esc(AIL[m.ail.t].n):''}`:(m.st==='dead'?'dead':m.st)}</p></div><div class="cl"></div>`,o,godParty,()=>bindPersonNav(nav));
+ const pers=m.k!=='leader'&&PDEF[ak(m)]?(' · '+PDEF[ak(m)].n):'';
+ gs(personLabelHtml(m),personHeadHtml(m,nav)+`<div>${portTag(m,'big',i<0?0:i)}<p>${roleName(m)} · age ${ageNum(m)}${pers}${isLoyal(m)?' · <b>loyal</b>':''} · ${alive?`health ${Math.round(m.hp)} · morale ${Math.round(m.mor)}${m.k!=='leader'?` · trust ${Math.round(m.tr)}`:''}${m.ail?' · '+esc(AIL[m.ail.t].n):''}`:(m.st==='dead'?'dead':m.st)}</p></div><div class="cl"></div>`,o,godParty,()=>bindPersonNav(nav));
 }
 function godSet(m,f,label){
  const o=[0,15,25,50,75,100].map(v=>({t:`${label} ${v}`,f:()=>{m[f]=v;if(f==='hp'&&v<=0)m.hp=1;G._gnote=`${label} set to ${v}.`;godMember(m);}}));
@@ -9254,6 +9416,14 @@ function godAge(m){
  gs('Age: '+esc(m.name),`<p>${esc(m.name)} is ${ageNum(m)}. Age changes health resilience, hunting and work, wording and the portrait. Relationships are kept sensible (a parent stays older than a child), and the game adjusts what it must and tells you.</p>`+num,o,()=>godMember(m));
 }
 function godSetAge(m,age){
+ if(godIsCaptive(m)){
+  m.age=clamp(Math.round(age),6,85);
+  if(m.look)m.look=fitLook(m.look,gOf(m),ageG(m));
+  if(typeof applyAgeSafety==='function')applyAgeSafety(m);
+  pickBs(m);
+  G._gnote=`${esc(m.name)} is ${ageNum(m)}.`;
+  return godMember(m);
+ }
  const L=lead();let notes=[];
  if(m.k==='leader'){
   m.age=clamp(Math.round(age),18,85);
@@ -9573,7 +9743,7 @@ function openSetupLook(i,stay){
 }
 function openGodLook(m,stay){
  if(!m)return godParty();
- lookPicker(m,()=>{G._gnote='Appearance updated.';},()=>{G._focusMember=m.k;godParty();},{idx:m.k,list:()=>personRoster({includeGone:true}).map(x=>x.k),open:k=>{const x=G.members.find(y=>y.k===k);if(x)openGodLook(x,true);else godParty();},_stay:!!stay});
+ lookPicker(m,()=>{G._gnote='Appearance updated.';},()=>{G._focusMember=m.k;godParty();},{idx:m.k,list:()=>personRoster({includeGone:true}).map(x=>x.k),open:k=>{const x=(typeof personByKey==='function'?personByKey(k):null)||(G.members||[]).find(y=>y.k===k);if(x)openGodLook(x,true);else godParty();},_stay:!!stay});
 }
 /* the portrait picker: cycle every feature, randomize, see the four health states. target needs {name,g,age,look}; onDone(target) saves it. */
 function otherSpouseTaken(t){
