@@ -1077,7 +1077,7 @@ function newGame(pro,names,month,lg,cfg,opts){
  if(!lm.look)lm.look=defaultLook(lm);
  G={v:3,pro:pro,money:P.money,day:0,month0:month,miles:0,route:null,oxen:0,food:0,clothes:0,ammo:0,parts:0,meds:0 ,shackles:0,bandages:0,
   pace:'steady',ration:'meager',share:'equal',weather:'clear',members:members,karma:0,rep:50,flags:{},log:[],graves:[],seen:{},evn:{},
-  onFoot:false,starve:0,lowTrDays:{},bq:[],guide:null,visited:{},strangersMet:0,hunts:0,deaths:0,corpse:null,thirst:0,started:false,over:false,carry:100,holeDays:0,
+  onFoot:false,starve:0,lowTrDays:{},bq:[],guide:null,visited:{},strangersMet:0,hunts:0,deaths:0,corpse:null,thirst:0,started:false,over:false,carry:100,holeDays:0,meat:0,fish:0,wanted:0,revenge:[],journal:[],startCount:0,
   god:!!opts.god,cheats:{},unlockAll:false,gone:[],sceneSeen:{},captives:[],capN:0,wellRested:0,ensRation:'meager',illNew:0,haunted:0,desperateFood:0,evRecent:[],sawRandomEvent:false,giftCandy:0,giftTobacco:0,giftCoffee:0,giftRibbon:0,giftKnife:0,giftBook:0,giftToy:0,giftWhiskey:0};
  members.forEach(m=>{if(m.k!=='leader'&&typeof pickBs==='function')pickBs(m);if(typeof autoShackleIfNeeded==='function')autoShackleIfNeeded(m);});
  if(opts.seed!=null&&opts.seed!==false){seedRng(+opts.seed);G.seed=(+opts.seed)>>>0;G.rngs=rngState();}
@@ -1086,6 +1086,7 @@ function newGame(pro,names,month,lg,cfg,opts){
  wireInf(G);
  if(pro==='doctor')G.meds=2;
  if(pro==='undertaker')setf('shroud');
+ G.startCount=members.length;
  log(`The party sets out from Independence, ${dateStr()}. Profession: ${P.n}.${G.god?' (God Mode.)':''}`);
  return G;
 }
@@ -1247,6 +1248,9 @@ function rollDailyIllness(move,rested){
  p*=({filling:1,meager:1.55,bare:2.3}[G.ration]||1);
  if(['rain','storm','snow'].includes(G.weather))p*=1.35;
  if(G.weather==='blizzard')p*=1.7;
+ if(G.weather==='hot'||G.weather==='dust')p*=1.22;
+ if(typeof seasonName==='function'&&seasonName()==='summer')p*=1.08;
+ if(typeof seasonName==='function'&&seasonName()==='spring')p*=1.05;
  if(isCold()&&G.clothes<people()&&!isInf('clothes')){
   const miss=clamp((people()-G.clothes)/Math.max(1,people()),0,1);
   p*=1.3+.9*miss;
@@ -1297,6 +1301,7 @@ function advanceDay(move){
  const have=Math.min(G.food,need);
  const frac=need>0?have/need:1;
  G.food=Math.max(0,G.food-have);
+ if(typeof consumeGame==='function')consumeGame(have);
  if((G.desperateFood||0)>0){G.desperateFood=Math.max(0,G.desperateFood-have);if(G.desperateFood<=0)c.forEach(m=>{m.noEat=false;});}
  if(frac<.999)G.starve++;else G.starve=0;
  // --- health, morale, trust
@@ -1429,6 +1434,7 @@ function checkCrises(){
  // cannibal
  if(G.starve>=2&&G.corpse&&G.corpse.alive!==false&&!G.flags.cannibalAsked&&(typeof corpseIsAdult!=='function'||corpseIsAdult())){setf('cannibalAsked');Q.push(()=>evCannibal());}
  if(typeof checkBetrayals==='function')checkBetrayals();
+ if(typeof tickTrailLife==='function')tickTrailLife();
  // corpse rot
  if(G.corpse){G.corpse.age++;if(G.corpse.age>5){log('The body in the wagon can no longer be kept.');G.corpse.alive=false;}}
 }
@@ -2632,7 +2638,7 @@ function menu(){
  const nl=nextLm();
  const sick=crew().filter(m=>m.ail);
  const lines=[];
- lines.push(`<p>${dateStr()}. The weather is ${WX[G.weather].n}. <b>${Math.round(nl.mi-G.miles)}</b> miles to ${esc(nl.n)}.</p>`);
+ lines.push(`<p>${dateStr()}. ${typeof seasonName==='function'?seasonName().charAt(0).toUpperCase()+seasonName().slice(1)+'. ':''}The weather is ${WX[G.weather].n}. <b>${Math.round(nl.mi-G.miles)}</b> miles to ${esc(nl.n)}.</p>`);
  if(sick.length)lines.push(`<p class="bad">${sick.map(m=>`${esc(m.name)} has ${AIL[m.ail.t].n}`).join('; ')}.</p>`);
  if(!isInf('food')&&G.food<=0)lines.push('<p class="bad">There is no food. Everyone is aware of this.</p>');
  else if(!isInf('food')&&G.food<people()*RATIONS[G.ration].lb*6)lines.push('<p class="bad">Food is running low.</p>');
@@ -2662,7 +2668,7 @@ function suppliesScreen(){
  treat.forEach(m=>{opts.push({t:`Give medicine to ${esc(m.name)} (${isInf('meds')?'∞':G.meds} dose${G.meds===1&&!isInf('meds')?'':'s'})`,dis:G.meds<1&&!isInf('meds'),f:()=>giveMed(m,suppliesScreen)});});
  opts.push({t:'Back',f:menu});
  const peopleHtml=typeof rosterListHtml==='function'?rosterListHtml({mode:'supplies',id:'supplyRoster'}):'';
- show({title:'Supplies & Health',art:'trail',noPorts:true,html:`<table class="store"><tr><td>Food</td><td><b>${qtyStr('food',G.food)}${isInf('food')?'':' lb'}</b></td></tr><tr><td>Oxen</td><td><b>${isInf('oxen')?'∞':(G.onFoot?'none':G.oxen)}</b></td></tr><tr><td>Clothing sets</td><td><b>${qtyStr('clothes',G.clothes)}</b> (${people()} people)</td></tr><tr><td>Bullets</td><td><b>${qtyStr('ammo',G.ammo)}</b></td></tr><tr><td>Spare wagon parts</td><td><b>${qtyStr('parts',G.parts)}</b></td></tr><tr><td>Medicine doses</td><td><b>${qtyStr('meds',G.meds)}</b></td></tr><tr><td>Bandages</td><td><b>${qtyStr('bandages',G.bandages||0)}</b></td></tr><tr><td>Shackles</td><td><b>${qtyStr('shackles',G.shackles||0)}</b></td></tr><tr><td>Money</td><td><b>${money(G.money)}</b></td></tr></table><hr class="s">${peopleHtml}<p class="dim">Tap a person to see their health in detail, and to page through the party, the enslaved, and any captives.</p>`,opts,esc:opts.length-1,bind:()=>bindRosterClicks($('supplyRoster')||$('paper'),suppliesPerson)});
+ show({title:'Supplies & Health',art:'trail',noPorts:true,html:`<table class="store"><tr><td>Food</td><td><b>${qtyStr('food',G.food)}${isInf('food')?'':' lb'}</b></td></tr><tr><td>Oxen</td><td><b>${isInf('oxen')?'∞':(G.onFoot?'none':G.oxen)}</b></td></tr><tr><td>Clothing sets</td><td><b>${qtyStr('clothes',G.clothes)}</b> (${people()} people)</td></tr><tr><td>Bullets</td><td><b>${qtyStr('ammo',G.ammo)}</b></td></tr><tr><td>Spare wagon parts</td><td><b>${qtyStr('parts',G.parts)}</b></td></tr><tr><td>Medicine doses</td><td><b>${qtyStr('meds',G.meds)}</b></td></tr><tr><td>Bandages</td><td><b>${qtyStr('bandages',G.bandages||0)}</b></td></tr><tr><td>Shackles</td><td><b>${qtyStr('shackles',G.shackles||0)}</b></td></tr><tr><td>Meat (for sale)</td><td><b>${Math.floor(G.meat||0)} lb</b></td></tr><tr><td>Fish (for sale)</td><td><b>${Math.floor(G.fish||0)} lb</b></td></tr><tr><td>Money</td><td><b>${money(G.money)}</b></td></tr></table><hr class="s">${peopleHtml}<p class="dim">Tap a person to see their health in detail, and to page through the party, the enslaved, and any captives.</p>`,opts,esc:opts.length-1,bind:()=>bindRosterClicks($('supplyRoster')||$('paper'),suppliesPerson)});
 }
 function suppliesPerson(m){
  if(!m||m.st!=='ok')return suppliesScreen();
@@ -2822,7 +2828,7 @@ function confirmTurnBack(){
 /* ---------- map ---------- */
 function mapScreen(){
  const html=`<canvas id="mapc" class="map" width="640" height="190"></canvas><p class="dim">Graves marked †. The wagon is the red dot.</p><div class="log">${G.log.slice(-10).reverse().map(l=>`<div><b>${l.date}</b> — ${l.t}</div>`).join('')}</div>`;
- show({title:'Map & Journal',art:'trail',html:html,bind:()=>drawMap(),opts:[{t:'Read the whole journal',f:fullJournal},{t:'Back',f:menu}],esc:1});
+ show({title:'Map & Journal',art:'trail',html:html,bind:()=>drawMap(),opts:[{t:'Read the whole journal',f:fullJournal},{t:'Major choices',f:()=>typeof majorJournalScreen==='function'?majorJournalScreen(mapScreen):fullJournal()},{t:'Back',f:menu}],esc:2});
 }
 function drawMap(){
  const c=$('mapc');if(!c||!c.getContext)return;let x;try{x=c.getContext('2d');}catch(e){return;}if(!x)return;
@@ -4562,9 +4568,10 @@ function evPeddler(){
  const haveH=isOk('hand');
  S('A Peddler','trail',`<p>A lone peddler's wagon, painted in colors the prairie never saw. ${nme} sits on the box with a shotgun on his knees, in the casual way of a man who has been looked at the wrong way before. His wares rattle: cloth, ironware, jars of something brown.</p>`,[
   {t:'Trade fairly (store prices ×1.6)',f:()=>storeScreen({mult:1.6,place:'The Peddler\'s Wagon',keeper:{greet:`"Fine day for it," says ${nme}. "Everything has a price. Mine are just honest about it."`,noox:'',parting:()=>`<p class="q">"Pleasure," says ${nme}.</p>`},onDone:next})},
+  ...(typeof gameStock==='function'&&gameStock()>=1?[{t:'Sell meat and fish to the peddler',f:()=>sellGameScreen(null,next)}]:[]),
   {t:'Short-change him with a bad coin (+$25, +1 medicine)',cls:'red',f:()=>{G.money+=25;G.meds++;G.rep=clamp(G.rep-6,0,100);let t=moral('honest',-2,'cheated');S('A Bad Coin','trail',`<p>A pinch of sleight of hand, a distracted moment, a coin that rings wrong a mile later. You feel mostly cheap.</p>${t}`,[cont()]);}},
   {t:'Rob him (take everything)',cls:'red',f:()=>{
-    setf('robbed');G.rep=clamp(G.rep-15,0,100);
+    setf('robbed');G.rep=clamp(G.rep-15,0,100);G.wanted=(G.wanted||0)+3;
     let t=moral('ruthless',5,'robbed');
     G.money+=100;G.food+=40;G.meds+=2;
     let extra='';
@@ -4663,7 +4670,7 @@ function evSnake(){
 }
 function evFall(){
  const v=pickOne(crew());
- if(v.ail)return next();
+ if(!v||v.ail)return next();
  S('A Fall','trail',`<p>${nm(v)} slips climbing down from the wagon: a stumble, a sound like a green branch snapping. ${v.k==='child'?'She sits very still on the ground, holding her shin, mouth open on a scream that has not yet decided to come.':'The bone is not where bones go.'}</p>`,[
   {t:'Splint it and keep going',f:()=>{startAil(v,'brokenleg');next();}},
   {t:'Splint it and rest a day',f:()=>{startAil(v,'brokenleg',true);restDays(1);}}
@@ -6879,8 +6886,9 @@ function landmarkHub(lm){
  o.push({t:'Talk to the other travelers',f:()=>rumors(lm)});
  o.push({t:'TALK to the party',f:()=>talkTo(null)});
  if(typeof custodyFortOpts==='function')custodyFortOpts(lm).forEach(x=>o.push(x));
+ if(typeof trailHubOpts==='function')trailHubOpts(lm).forEach(x=>o.push(x));
  o.push({t:'Back to the wagon',f:menu});
- S(lm.n,art,`<p>You are at ${esc(lm.n)}. ${lm.type==='river'?(G.crossPending===lm.id?'The river is still in front of you.':'The river is behind you.'):'There is time to look around.'}</p>`,o,{def:o.length-1});
+ S(lm.n,art,`<p>You are at ${esc(lm.n)}. ${lm.type==='river'?(G.crossPending===lm.id?'The river is still in front of you.':'The river is behind you.'):'There is time to look around.'}${typeof postWelcome==='function'?postWelcome(lm):''}</p>`,o,{def:o.length-1});
 }
 function shop(lm){
  const names={council:'Mrs. Pell',larned:'the sutler',bents:'Bent\'s clerk',union:'the quartermaster',vegas:'Doña Inez'};
@@ -6950,9 +6958,9 @@ function forkScene(hub){
  if(h&&h.st==='ok'&&h.tr>=35)advice=`<p class="q">${nm(h)}: "Cutoff saves two weeks if the water holds. If it doesn't... well. I've buried men who made that bet."</p>`;
  S('Two Roads','cimarron',`<p>At the crossing, two tracks leave the river. The <b>Cimarron Cutoff</b> cuts across a dry sixty-mile plain with little water and no shelter. It saves about forty miles. The <b>Mountain Route</b> goes by Bent's Fort and over Raton Pass: longer, steeper, with a toll road, but it has water, forts, and timber.</p>${advice}`,[
   {t:'The Cutoff (shorter, dry, dangerous)',f:()=>{
-    G.route='cutoff';G.miles=Math.min(G.miles+40,515);G.thirst=-4;log('Took the Cimarron Cutoff.');
+    G.route='cutoff';G.miles=Math.min(G.miles+40,515);G.thirst=-4;log('Took the Cimarron Cutoff.');if(typeof hookForkAch==='function')hookForkAch('cutoff');
     S('Into the Dry','dry','<p>You fill every barrel you own and the Arkansas gives you its last, brown blessing. Then the road turns away from the river and the world goes pale. By afternoon the oxen have begun to lick their own lips.</p>',[cont('Continue',hub)]);}},
-  {t:'The Mountain Route (longer, safer, steeper)',f:()=>{G.route='mountain';log('Took the Mountain Route.');S('Into the Hills','mountain','<p>You follow the river west, along cottonwoods and old Indian camps and the memory of other people\'s wagons. The mountains rise, blue then gray then black. Everything smells of pine.</p>',[cont('Continue',hub)]);}}
+  {t:'The Mountain Route (longer, safer, steeper)',f:()=>{G.route='mountain';log('Took the Mountain Route.');if(typeof hookForkAch==='function')hookForkAch('mountain');S('Into the Hills','mountain','<p>You follow the river west, along cottonwoods and old Indian camps and the memory of other people\'s wagons. The mountains rise, blue then gray then black. Everything smells of pine.</p>',[cont('Continue',hub)]);}}
  ]);
 }
 function evMarrow2(hub){
@@ -6978,7 +6986,7 @@ function riverScene(lm){
  G.mode='river';
  const r=lm.river;
  const wet=G.wet||0;
- const d=+(r.d[0]+(r.d[1]-r.d[0])*clamp(wet/7,0,1)+(R()-.5)*.7).toFixed(1);
+ const d=+(r.d[0]+(r.d[1]-r.d[0])*clamp(wet/7,0,1)+(R()-.5)*.7+(typeof riverSeasonAdj==='function'?riverSeasonAdj():0)).toFixed(1);
  G.rv={id:lm.id,d:d};
  const ferry=Math.round((22+r.w/7+d*5)*(1-Math.min(.3,(G.rep-50)/150)));
  const free=!!flag('ferryToken');
@@ -7177,20 +7185,24 @@ function endGame(E,again){
  const D=ENDINGS[E]||ENDINGS.winter;
  const arr=E.indexOf('arrive')===0;
  let ep='';
- ep+=`<p class="epi">${portTag(lead(),'tiny',0)}<b>${esc(lead().name)}</b> — ${leaderEpilogue(E)}</p><div class="cl"></div>`;
+ const leadEpi=(lead().endEpi||(G.endEpi&&G.endEpi[lead().k]))?` <i>“${esc(lead().endEpi||G.endEpi[lead().k])}”</i>`:'';
+ ep+=`<p class="epi">${portTag(lead(),'tiny',0)}<b>${esc(lead().name)}</b> — ${leaderEpilogue(E)}${leadEpi}</p><div class="cl"></div>`;
  G.members.slice(1).forEach(m=>{
   const pt=portTag(m,'tiny',G.members.indexOf(m));
-  if(m.st==='ok')ep+=`<p class="epi">${pt}<b>${esc(m.name)}</b> (${roleName(m)}) — ${epiSurv(m,E)}</p><div class="cl"></div>`;
-  else ep+=`<p class="epi">${pt}<b>${esc(m.name)}</b> (${roleName(m)}) — ${fateLine(m)}</p><div class="cl"></div>`;
+  const lineEpi=(m.endEpi||(G.endEpi&&G.endEpi[m.k]))?` <i>“${esc(m.endEpi||G.endEpi[m.k])}”</i>`:'';
+  if(m.st==='ok')ep+=`<p class="epi">${pt}<b>${esc(m.name)}</b> (${roleName(m)}) — ${epiSurv(m,E)}${lineEpi}</p><div class="cl"></div>`;
+  else ep+=`<p class="epi">${pt}<b>${esc(m.name)}</b> (${roleName(m)}) — ${fateLine(m)}${lineEpi}</p><div class="cl"></div>`;
  });
  const pts=scoreNow(E);
  const surv=crew().length;
- if(!again)addScore({pts:pts,name:lead().name,end:D.t,surv:surv,date:dateStr(),god:!!G.god});
+ if(!again){addScore({pts:pts,name:lead().name,end:D.t,surv:surv,date:dateStr(),god:!!G.god});if(typeof hookArriveAch==='function'&&arr)hookArriveAch(E);if(typeof saveLegacyOffer==='function')saveLegacyOffer(E);}
  const gr=G.graves.length?`<hr class="s"><p class="dim"><b>The graves you left:</b></p>${G.graves.map(g=>`<p class="dim">† ${esc(g.name)}, ${g.mi} mi — <i>${esc(g.epi)}</i></p>`).join('')}`:'';
  const sc=getScores(!!G.god).map((s,i)=>`<div>${i+1}. ${esc(s.name)} — ${s.pts} pts — ${esc(s.end)}</div>`).join('');
  const html=`${D.b()}<hr class="s">${ep}<hr class="s"><p><b>Survivors:</b> ${surv} of 5. <b>Days:</b> ${G.day}. <b>Miles:</b> ${Math.round(G.miles)}. <b>Score:</b> ${pts}${(PROS.find(p=>p.id===G.pro)||{}).mult>1?` (profession ×${PROS.find(p=>p.id===G.pro).mult})`:''}.</p>${gr}<hr class="s"><p class="dim"><b>${G.god?'Hall of the Remembered — God Mode runs (kept separate)':'Hall of the Remembered'}</b></p><div class="log">${sc}</div>`;
  const note=(D.good?'<span class="tag">rare ending</span>':'')+(G.god?'<span class="godtag">GOD MODE</span>':'');
- show({title:`${D.t} ${note}`,art:D.art||'grave',noPorts:true,html:html,opts:[{t:'Play again',f:showTitle},{t:'Read the journal',f:()=>{show({title:'The Journal',art:'camp',html:`<div class="log" style="max-height:none">${G.log.slice().reverse().map(l=>`<div><b>${l.date}</b> — ${l.t}</div>`).join('')}</div>`,opts:[{t:'Back',f:()=>endGame2(E)}]});}}]});
+ const endOpts=[{t:'Play again',f:showTitle},{t:'Read the journal',f:()=>{show({title:'The Journal',art:'camp',html:`<div class="log" style="max-height:none">${G.log.slice().reverse().map(l=>`<div><b>${l.date}</b> — ${l.t}</div>`).join('')}</div>`,opts:[{t:'Back',f:()=>endGame2(E)}]});}}];
+ if(typeof endExtraOpts==='function')endExtraOpts(E).forEach(x=>endOpts.push(x));
+ show({title:`${D.t} ${note}`,art:D.art||'grave',noPorts:true,html:html,opts:endOpts});
  G._end=E;
 }
 function endGame2(E){endGame(E,true);}
@@ -7282,7 +7294,7 @@ function woundTreatScene(m){
   o.push({t:kind==='gunshot'?'Dig the bullet out (risky, better in the long run)':kind==='arrow'?'Cut the arrow out (risky, better in the long run)':'Open and clean the wound (risky, better in the long run)',f:()=>treatWound(m,'remove')});
  }
  if(infected||m.ail.infect>=2){
-  if(limb)o.push({t:kid?`Amputate if that is what will save ${esc(m.name)}'s life`:`Amputate the ${loc==='leg'?'leg':'limb'} (saves ${esc(m.name)}'s life; a permanent loss)`,cls:'red',f:()=>doAmputate(m)});
+  if(limb&&(typeof canAmputate!=='function'||canAmputate(m)))o.push({t:kid?`Amputate if that is what will save ${esc(m.name)}'s life`:`Amputate the ${loc==='leg'?'leg':'limb'} (saves ${esc(m.name)}'s life; a permanent loss)`,cls:'red',f:()=>doAmputate(m)});
   o.push({t:`Give medicine and try to turn the infection${G.meds<1&&!isInf('meds')?' (no medicine)':''}`,dis:G.meds<1&&!isInf('meds'),f:()=>treatWound(m,'treat')});
  }
  o.push({t:'Do nothing more right now',f:()=>{if(!m.ail.treat)m.ail.treat='left';next();}});
@@ -7956,7 +7968,7 @@ function captiveMenu(c){
   {t:`Question ${esc(c.name)}`,f:()=>questionCaptive(c)},
   {t:`Release ${esc(c.name)}`,f:()=>releaseCaptive(c)},
   {t:atFortOrTown()?`Turn ${esc(c.name)} in at the post (bounty ${money(c.bounty)})`:`Turn ${esc(c.name)} in (needs a fort or town)`,cls:'red',dis:!atFortOrTown(),f:()=>turnInCaptive(c)},
-  {t:`Ask ${esc(c.name)} to join the party`,dis:c.tr<45||crew().length>=8,f:()=>recruitCaptive(c)},
+  {t:`Ask ${esc(c.name)} to join the party`,dis:(typeof wagonFull==='function'?wagonFull():crew().length>=8),f:()=>recruitCaptive(c)},
   {t:'Back',f:custodyList}
  ];
  show({title:personLabelHtml(c),art:'camp',noPorts:true,html:`<div>${typeof portTag==='function'?portTag(c,'big'):''}<p>${esc(c.name)}, ${c.age}, taken on the road (${esc(c.kind)}). Health ${hpWord(c.hp)}. Trust in you: ${c.tr<20?'none to speak of':c.tr<45?'thin':'real enough to talk'}. ${c.shackled?(c.boundHow==='rope'?'Bound with rope (may slip).':'In irons.'):''}</p><p class="dim">Captives eat from the same pot. They may be questioned, released, turned in at a fort, or, if the days have been decent, asked to stay.</p></div><div class="cl"></div>`,opts:o,esc:o.length-1});
@@ -9287,10 +9299,12 @@ function partyScreen(){
  G.mode='menu';
  const g=typeof rosterGroups==='function'?rosterGroups({}):{party:npcs().filter(m=>!(typeof enslavedNow==='function'&&enslavedNow(m))),ens:npcs().filter(m=>typeof enslavedNow==='function'&&enslavedNow(m)),caps:typeof livingCaptives==='function'?livingCaptives():[]};
  const list=typeof personRoster==='function'?personRoster({npcs:true}):npcs();
- const o=[{t:'Back',f:menu}];
+ const o=[];
+ if(typeof marriagePairs==='function'&&marriagePairs().length)o.push({t:'A trail wedding…',f:()=>marryMenu(partyScreen)});
+ o.push({t:'Back',f:menu});
  const htmlPeople=typeof rosterListHtml==='function'?rosterListHtml({npcs:true,mode:'party',id:'partyRoster'}):'';
  const empty=!(g.party.length||g.ens.length||g.caps.length);
- show({title:'The Party',art:'camp',noPorts:true,html:`<p>${numWord(G.members.length).charAt(0).toUpperCase()+numWord(G.members.length).slice(1)} on a wagon, and every one of them is a person. A leader may feed them, carry them, or put them down by the road. Whatever you do is witnessed.</p><p class="dim">Abandoning or killing someone changes how <i>everyone</i> sees you. Trust, morale, desertion, and the ending all remember.</p>${htmlPeople}${empty?'<p class="dim">Nobody is left but you.</p>':''}`,opts:o,esc:0,bind:()=>bindRosterClicks($('partyRoster')||$('paper'),memberMenu)});
+ show({title:'The Party',art:'camp',noPorts:true,html:`<p>${numWord(G.members.length).charAt(0).toUpperCase()+numWord(G.members.length).slice(1)} on a wagon, and every one of them is a person. A leader may feed them, carry them, or put them down by the road. Whatever you do is witnessed.</p><p class="dim">Abandoning or killing someone changes how <i>everyone</i> sees you. Trust, morale, desertion, and the ending all remember.</p>${htmlPeople}${empty?'<p class="dim">Nobody is left but you.</p>':''}`,opts:o,esc:o.length-1,bind:()=>bindRosterClicks($('partyRoster')||$('paper'),memberMenu)});
 }
 function memberMenu(m,opt){
  opt=opt||{};
@@ -9305,7 +9319,7 @@ function memberMenu(m,opt){
   o.push({t:`Question ${esc(m.name)}`,f:()=>questionCaptive(m)});
   o.push({t:`Release ${esc(m.name)}`,f:()=>releaseCaptive(m)});
   o.push({t:typeof atFortOrTown==='function'&&atFortOrTown()?`Turn ${esc(m.name)} in at the post (bounty ${money(m.bounty)})`:`Turn ${esc(m.name)} in (needs a fort or town)`,cls:'red',dis:!(typeof atFortOrTown==='function'&&atFortOrTown()),f:()=>turnInCaptive(m)});
-  o.push({t:`Ask ${esc(m.name)} to join the party`,dis:m.tr<45||crew().length>=8,f:()=>recruitCaptive(m)});
+  o.push({t:`Ask ${esc(m.name)} to join the party`,dis:(typeof wagonFull==='function'?wagonFull():crew().length>=8),f:()=>recruitCaptive(m)});
  }
  if(m.ail&&AIL[m.ail.t]){
   o.push({t:'Heal / Treat…',f:()=>healTreatScreen(m,()=>memberMenu(m))});
@@ -9982,6 +9996,683 @@ function godEndings(page){
  const items=Object.keys(ENDINGS).map(k=>({t:`${esc(ENDINGS[k].t)} <span class="dim">(${k})</span>`,f:()=>{G._gnote='';endGame(k);}}));
  gpager('Trigger an ending','<p class="bad">This ends the run (it will be logged as a God Mode score).</p>',items,page,godStory,godEndings);
 }
+/* ================= TRAIL II: join outcomes, trade, towns, bonds, legacy ================= */
+
+function seasonName(){
+ const mo=typeof curMonth==='function'?curMonth():4;
+ if([11,0,1].includes(mo))return 'winter';
+ if([2,3,4].includes(mo))return 'spring';
+ if([5,6,7].includes(mo))return 'summer';
+ return 'autumn';
+}
+function riverSeasonAdj(){
+ const mo=typeof curMonth==='function'?curMonth():4;
+ if(mo===3||mo===4||mo===5)return .55;
+ if(typeof isCold==='function'&&isCold())return -.25;
+ return 0;
+}
+
+/* ---------- 10. sellable game (meat & fish) ---------- */
+function ensureGame(){if(!G)return;if(G.meat==null)G.meat=0;if(G.fish==null)G.fish=0;}
+function addGameMeat(lb){ensureGame();const n=Math.max(0,Math.round(lb||0));G.meat=(G.meat||0)+n;}
+function addGameFish(lb){ensureGame();const n=Math.max(0,Math.round(lb||0));G.fish=(G.fish||0)+n;}
+function consumeGame(have){
+ ensureGame();
+ let left=have;
+ const take=(k,amt)=>{const n=Math.min(G[k]||0,amt);G[k]=(G[k]||0)-n;left-=n;};
+ take('meat',left);
+ take('fish',left);
+}
+function gameStock(){ensureGame();return (G.meat||0)+(G.fish||0);}
+function lbPrice(v){
+ const n=+v;if(!(n>=0))n=0;
+ if(n>=1)return (typeof money==='function'?money(n):'$'+Math.round(n));
+ const c=Math.max(1,Math.round(n*100));
+ return c+'¢';
+}
+function gamePrice(kind,lm){
+ const base=kind==='fish'?0.09:0.12;
+ let m=1;
+ if(lm&&lm.store)m*=1+(lm.store-1)*.35;
+ if((G.rep||50)<30)m*=0.82;
+ else if((G.rep||50)>=70)m*=1.1;
+ if(typeof seasonName==='function'&&seasonName()==='winter')m*=1.15;
+ return Math.max(0.04,+(base*m).toFixed(3));
+}
+function sellGameScreen(lm,onDone){
+ ensureGame();
+ const back=onDone||(lm?()=>landmarkHub(lm):next);
+ const meat=Math.floor(G.meat||0),fish=Math.floor(G.fish||0);
+ if(meat+fish<1)return S('Nothing to Sell',(lm&&(LMT[lm.id]||{}).art)||'store','<p>The barrels have no extra meat or fish that a buyer would pay for. Hunt or fish first, then come back.</p>',[cont('Back',back)]);
+ const pm=gamePrice('meat',lm),pf=gamePrice('fish',lm);
+ const o=[];
+ if(meat>0)o.push({t:`Sell all the meat (${meat} lb, ${money(Math.round(meat*pm))})`,f:()=>doSellGame('meat',meat,pm,lm,back)});
+ if(fish>0)o.push({t:`Sell all the fish (${fish} lb, ${money(Math.round(fish*pf))})`,f:()=>doSellGame('fish',fish,pf,lm,back)});
+ if(meat>=10)o.push({t:`Sell 10 lb of meat (${money(Math.round(10*pm))})`,f:()=>doSellGame('meat',10,pm,lm,back)});
+ if(fish>=10)o.push({t:`Sell 10 lb of fish (${money(Math.round(10*pf))})`,f:()=>doSellGame('fish',10,pf,lm,back)});
+ o.push({t:'Keep it for the pot',f:back});
+ const cool=(G.rep||50)<25?' The clerk looks at you a long time before naming a price.':'';
+ S('Game for Sale',(lm&&(LMT[lm.id]||{}).art)||'store',`<p>A buyer will take fresh meat at ${lbPrice(pm)} a pound, and fish at ${lbPrice(pf)}. You have <b>${meat} lb</b> of meat and <b>${fish} lb</b> of fish that can be sold without emptying the party\'s pot of everything else.</p><p class="dim">What you sell comes out of both the game stock and the food stores.${cool}</p>`,o,{esc:o.length-1});
+}
+function doSellGame(kind,lb,price,lm,back){
+ ensureGame();
+ const have=Math.floor(G[kind]||0);
+ const n=Math.min(have,Math.max(0,Math.round(lb)));
+ if(n<1)return sellGameScreen(lm,back);
+ const pay=Math.round(n*price);
+ G[kind]=have-n;
+ G.food=Math.max(0,(G.food||0)-n);
+ if(!isInf('money'))G.money=(G.money||0)+pay;
+ log(`Sold ${n} lb of ${kind} for ${money(pay)}${lm?' at '+lm.n:''}.`);
+ journalMajor('A sale',`Sold ${n} lb of ${kind} for ${money(pay)}.`);
+ unlockAch('meatmoney');
+ S('Sold','store',`<p>The money is counted into your hand: ${money(pay)} for ${n} lb of ${kind}. The wagon is a little lighter, and the purse a little less so.</p>`,[cont('Continue',()=>((G.meat||0)+(G.fish||0)>0)?sellGameScreen(lm,back):back())]);
+}
+function fishTheWater(lm){
+ const back=()=>lm?landmarkHub(lm):menu();
+ let skill=(G.pro==='farmer'||G.pro==='carpenter')?.12:0;
+ const hand=typeof npc==='function'?npc('hand'):null;
+ if(hand&&hand.st==='ok')skill+=.08;
+ const lb=Math.max(0,Math.round((6+R()*22)*(1+skill)*(G.weather==='storm'||G.weather==='blizzard'?.4:G.weather==='rain'?.8:1)));
+ advanceDay(false);
+ if(lb<3){
+  log('Fished, and caught almost nothing.');
+  return S('The Line','river','<p>You stand in the shallows a long time. The water is honest: it gives you almost nothing. A day is gone.</p>',[cont('Continue',back)]);
+ }
+ G.food=(G.food||0)+lb;addGameFish(lb);
+ log(`Fished ${lb} lb.`);
+ S('A Catch','river',`<p>The line comes in heavy. You clean the fish on a flat stone and pack <b>${lb} lb</b> in salt and cloth. It will feed the wagon, or sell if a town will have it.</p>`,[cont('Continue',back)]);
+}
+
+/* ---------- reputation at posts ---------- */
+function repPriceMult(){
+ const r=G.rep||50;
+ if((G.wanted||0)>=4)return 1.35;
+ if(r>=70)return 0.92;
+ if(r>=40)return 1;
+ if(r>=20)return 1.12;
+ return 1.28;
+}
+function postWelcome(lm){
+ const r=G.rep||50,w=G.wanted||0;
+ if(w>=5)return ' A deputy watches the wagon from the porch and does not pretend otherwise.';
+ if(r<20||flag('robbed'))return ' Faces close when you walk in. Word of the road has walked in ahead of you.';
+ if(r>=70)return ' Someone nods as if they already know your name, and are glad of it.';
+ return '';
+}
+
+/* ---------- 5. captive join outcomes + 13. revenge ---------- */
+function wagonFull(){return typeof maxParty==='function'?crew().length>=maxParty(!!G.god):crew().length>=8;}
+function captiveJoinMood(c){
+ if(!c)return 'leave';
+ const kid=ageNum(c)<18||(typeof isMinor==='function'&&isMinor(c))||(typeof isKid==='function'&&isKid(c));
+ if(kid)return (typeof wouldStay==='function'&&wouldStay(c))||(c.tr||0)>=45?'join':'leave';
+ const s=typeof treatScore==='function'?treatScore(c):0;
+ const stay=typeof wouldStay==='function'&&wouldStay(c);
+ if(stay||s>=8||(c.tr||0)>=50)return 'join';
+ const harsh=s<=-4||(c.tr||0)<22||(c.struck||0)>0||(c.escapeHeat||0)>=2;
+ if(harsh)return chance(.48)?'attack':'steal';
+ if(s<2&&(c.tr||0)<40)return chance(.4)?'steal':'leave';
+ return 'leave';
+}
+function scheduleRevenge(src,kind,taken){
+ if(!G||!src)return;
+ if(ageNum(src)<18)return;
+ if(!G.revenge)G.revenge=[];
+ G.revenge.push({
+  name:src.name,g:gOf(src),kind:kind||src.kind||'captive',
+  day:(G.day||0)+ri(7,18),mi:Math.round((G.miles||0)+ri(20,90)),
+  taken:taken||{},look:src.look,from:placeName()
+ });
+}
+function recruitCaptive(c){
+ if(!c||c.st!=='ok')return typeof captiveMenu==='function'?captiveMenu(c):custodyList();
+ if(wagonFull()){
+  return S('No Room','camp',`<p>There is no room on the wagon. ${nm(c)} hears it, and looks at the road.</p>`,[cont('Continue',()=>typeof memberMenu==='function'?memberMenu(c):custodyList())]);
+ }
+ const mood=captiveJoinMood(c);
+ if(mood==='join')return captiveJoins(c);
+ if(mood==='attack')return captiveAttacks(c);
+ if(mood==='steal')return captiveSteals(c);
+ return captiveRefuses(c);
+}
+function captiveJoins(c){
+ if(typeof maybeJoinParty==='function')maybeJoinParty(c,'stranger');
+ else{
+  c.st='joined';c.shackled=false;c.rel='stranger';c.enslaved=false;c.freed=true;
+  if(G.captives){const i=G.captives.indexOf(c);if(i>=0){G.captives.splice(i,1);c.k='x'+(G.members||[]).length;G.members.push(c);}}
+ }
+ if(c.tr<40)c.tr=40;if(c.mor<40)c.mor=40;
+ log(`${c.name} joined the party in good faith.`);
+ journalMajor('A place on the wagon',c.name+' was asked to join, and did.');
+ unlockAch('mercy');
+ S('A Place on the Wagon','camp',`<div>${typeof portTag==='function'?portTag(c,'big'):''}<p>You take the bindings off ${nm(c)} and ask if ${he(c)} will travel as one of the party, not as a captive.</p><p class="q">"I will. You have not been unkind, and I would rather work than walk alone."</p><p>${nm(c)} takes a place on the wagon. The irons are off. The work will start in the morning, like anyone else\'s.</p></div><div class="cl"></div>`,[cont('Continue',()=>typeof memberMenu==='function'?memberMenu(c):custodyList())]);
+}
+function captiveRefuses(c){
+ c.st='released';c.shackled=false;
+ if(G.captives){const i=G.captives.indexOf(c);if(i>=0)G.captives.splice(i,1);}
+ log(`${c.name} was asked to join and chose the road.`);
+ S('The Road Instead','camp',`<p>You take the bindings off ${nm(c)} and offer a place. ${He_(c)} looks at the wagon, then at the open country.</p><p class="q">"I am grateful to be loose. I am not grateful enough to stay."</p><p>${He_(c)} walks away and does not look back.</p>`,[cont('Continue',typeof custodyList==='function'?custodyList:menu)]);
+}
+function captiveSteals(c){
+ if(ageNum(c)<18)return captiveRefuses(c);
+ const food=Math.min(G.food||0,ri(12,40));
+ const cash=Math.min(G.money||0,ri(8,35));
+ if(!isInf('food'))G.food=Math.max(0,(G.food||0)-food);
+ if(food&&G.meat)G.meat=Math.max(0,G.meat-Math.min(G.meat,Math.round(food*.6)));
+ if(!isInf('money'))G.money=Math.max(0,(G.money||0)-cash);
+ c.st='escaped';c.shackled=false;
+ if(G.captives){const i=G.captives.indexOf(c);if(i>=0)G.captives.splice(i,1);}
+ scheduleRevenge(c,'stolen',{food:food,money:cash});
+ G.rep=clamp((G.rep||50)-3,0,100);
+ log(`${c.name} stole ${food?food+' lb of food':''}${food&&cash?' and ':''}${cash?money(cash):''} and ran.`);
+ journalMajor('A theft',c.name+' was offered a place, took what they could, and ran.');
+ S('Gone in the Dark','dark',`<p>You take the bindings off ${nm(c)} and offer a place on the wagon. ${He_(c)} nods, too quickly. By morning ${he(c)} is gone, and so is ${food?food+' lb of food':''}${food&&cash?', and ':''}${cash?money(cash)+' from the strongbox':''}. A track leads off the road and then does not.</p><p class="dim">People who leave that way sometimes come back. Not to apologize.</p>`,[cont('Continue',typeof custodyList==='function'?custodyList:menu)]);
+}
+function captiveAttacks(c){
+ if(ageNum(c)<18)return captiveSteals(c);
+ const L=lead();
+ const hurt=ri(14,26);
+ if(L&&L.st==='ok'){
+  L.hp=clamp((L.hp||100)-hurt,8,100);
+  if(!L.ail&&typeof startAil==='function')startAil(L,'bruise',true);
+ }
+ c.st='dead';c.shackled=false;
+ if(G.captives){const i=G.captives.indexOf(c);if(i>=0)G.captives.splice(i,1);}
+ adjAll('mor',-6);
+ G.karma=clamp((G.karma||0)-1,-100,100);
+ log(`${c.name} attacked when offered a place, and died in the struggle. You were hurt.`);
+ journalMajor('A sudden fight',c.name+' was offered a place and struck instead. The struggle was brief. '+c.name+' did not live. You were hurt.');
+ S('A Sudden Fight','dark',`<div>${typeof portTag==='function'?portTag(c,'big'):''}<p>You take the bindings off ${nm(c)} and offer a place. For a moment it seems ${he(c)} will take it. Then ${he(c)} moves.</p><p>The struggle is brief and ugly, and is not described at length. When it is over, ${nm(c)} is dead, and you are hurt.</p><p class="dim">The party is very quiet.</p></div><div class="cl"></div>`,[cont('Continue',typeof custodyList==='function'?custodyList:menu)]);
+}
+function tickRevenge(){
+ if(!G||!G.revenge||!G.revenge.length)return;
+ const due=G.revenge.filter(r=>r&&!r.done&&(G.day||0)>=(r.day||0));
+ if(!due.length)return;
+ const r=due[0];r.done=true;
+ Q.push(()=>evRevenge(r));
+}
+function evRevenge(r){
+ if(!r)return next();
+ unlockAch('revenge');
+ const taken=r.taken||{};
+ const steal=r.kind==='stolen'||taken.food||taken.money;
+ const who=esc(r.name);
+ const o=[];
+ o.push({t:'Talk it out, if there is still a way',f:()=>{
+  const ok=chance(.4+(G.karma>0?.15:0));
+  if(ok){G.rep=clamp((G.rep||50)+2,0,100);S('Words Enough','trail',`<p>${who} listens longer than you expected. The anger does not leave, but the rifle does. You part on the road, and it is over.</p>`,[cont()]);}
+  else{const L=lead();if(L)L.hp=clamp((L.hp||100)-8,8,100);S('Not Enough','dark',`<p>The talk does not hold. A blow lands, then another, and then it is over and ${who} is gone again, and you are a little worse for it. Nobody is dead.</p>`,[cont()]);}
+ }});
+ o.push({t:'Stand your ground',f:()=>{
+  if(G.ammo>=4&&!isInf('ammo'))G.ammo=Math.max(0,G.ammo-4);
+  if(chance(.55+(G.ammo>10?.1:0))){const loot=ri(5,20);if(!isInf('money'))G.money+=(loot);S('Driven Off','dark',`<p>It is short and loud, and then the road is empty again. You find ${money(loot)} in the dust. ${who} is not among the living or the dead you can see.</p>`,[cont()]);}
+  else{const L=lead();if(L)L.hp=clamp((L.hp||100)-12,8,100);const f=Math.min(G.food||0,ri(8,20));if(!isInf('food'))G.food-=f;S('A Hard Meeting','dark',`<p>It goes worse than you hoped. When the dust settles, ${who} is gone, and so is some of your food. You are hurt, and the road continues.</p>`,[cont()]);}
+ }});
+ if((G.money||0)>=15)o.push({t:`Pay ${who} off ($15)`,f:()=>{if(!isInf('money'))G.money-=15;G.rep=clamp((G.rep||50)+1,0,100);S('Bought Quiet','trail',`<p>The money changes hands. ${who} looks at it as if it were a poor substitute, and takes it anyway. The road, for now, is empty.</p>`,[cont()]);}});
+ o.push({t:'Try to take them alive',cls:'red',dis:typeof hasIrons==='function'&&!hasIrons(),f:()=>{
+  const cap=typeof tryCapture==='function'?tryCapture(r.kind==='rider'?'rider':'outlaw',{g:r.g,name:r.name}):{ok:false};
+  if(!cap||!cap.ok)return S('Away','dark','<p>They will not be held. By the time the dust settles, the road is empty.</p>',[cont()]);
+  S('Held Again','camp',`<p>${who} is in irons again. The party looks at you, and at them, and does not know which fact is worse.</p>`,[cont()]);
+ }});
+ journalMajor('A return',r.name+' found the wagon again.');
+ S('A Face from the Road','dark',`<p>A rider waits in the track ahead. You know the face before the name: <b>${who}</b>, who left you ${r.from||'some way back'}${steal?', lighter than you were':''}. This is not a social call.</p><p class="q">"You remember me," ${r.g==='f'?'she':'he'} says. "Good. I have been remembering you."</p>`,o);
+}
+
+/* ---------- 14. friendships & grudges ---------- */
+function friendBond(a,b){
+ if(!a||!b||a===b)return 0;
+ if(!a.bond)a.bond={};if(!b.bond)b.bond={};
+ const k=b.k,j=a.k;
+ if(a.bond[k]==null)a.bond[k]=0;
+ if(b.bond[j]==null)b.bond[j]=a.bond[k];
+ return a.bond[k];
+}
+function adjBond(a,b,n){
+ if(!a||!b||a===b||a.k==='leader'||b.k==='leader')return;
+ if(ageNum(a)<12||ageNum(b)<12)return;
+ if(!a.bond)a.bond={};if(!b.bond)b.bond={};
+ a.bond[b.k]=clamp((a.bond[b.k]||0)+n,-20,20);
+ b.bond[a.k]=clamp((b.bond[a.k]||0)+n,-20,20);
+}
+function tickBonds(){
+ const p=(typeof npcs==='function'?npcs():[]).filter(m=>m&&m.st==='ok');
+ if(p.length<2)return;
+ for(let i=0;i<p.length;i++){
+  for(let j=i+1;j<p.length;j++){
+   const a=p[i],b=p[j];
+   const same=relOf(a)===relOf(b)?1:0;
+   const warmth=((a.mor||50)>55&&(b.mor||50)>55)?1:((a.mor||50)<30||(b.mor||50)<30)?-1:0;
+   adjBond(a,b,(chance(.5)?1:0)+warmth*.3+same*.2);
+   const sc=friendBond(a,b);
+   if(sc<=-8&&!flag('fight_'+a.k+'_'+b.k+'_'+G.day)&&chance(.08)){
+    setf('fight_'+a.k+'_'+b.k+'_'+G.day);
+    Q.push(()=>evCompanionFight(a,b));
+   }
+  }
+ }
+}
+function evCompanionFight(a,b){
+ if(!a||!b||a.st!=='ok'||b.st!=='ok')return next();
+ const o=[
+  {t:'Talk them down',f:()=>{adjBond(a,b,3);a.mor=clamp((a.mor||50)+2,0,100);b.mor=clamp((b.mor||50)+2,0,100);S('Talked Down','camp',`<p>You put yourself between ${nm(a)} and ${nm(b)} and keep talking until the heat goes out of it. They do not apologize to each other. They do go back to work.</p>`,[cont()]);}},
+  {t:'Let them settle it',f:()=>{adjBond(a,b,-2);a.hp=clamp((a.hp||100)-4,8,100);b.hp=clamp((b.hp||100)-4,8,100);S('Settled','camp',`<p>It is over quickly, and nobody is badly hurt. ${nm(a)} and ${nm(b)} keep to opposite sides of the fire for a day.</p>`,[cont()]);}},
+  {t:`Side with ${esc(a.name)}`,f:()=>{b.tr=clamp((b.tr||50)-6,0,100);a.tr=clamp((a.tr||50)+3,0,100);adjBond(a,b,-3);S('A Side Taken','camp',`<p>${nm(b)} sees how it falls, and does not forget it. ${nm(a)} is a little warmer toward you, which may not be the same as being right.</p>`,[cont()]);}}
+ ];
+ journalMajor('A quarrel',a.name+' and '+b.name+' came to blows, almost.');
+ S('A Quarrel','camp',`<p>${nm(a)} and ${nm(b)} have been sharp with each other for days. This morning it is no longer only words. The rest of the party watches to see what you will do.</p>`,o);
+}
+function palsOf(m){
+ return (typeof npcs==='function'?npcs():[]).filter(x=>x&&x!==m&&x.st==='ok'&&friendBond(m,x)>=10);
+}
+function noteDesertPals(m){
+ if(!m||m.st==='ok')return;
+ const pals=palsOf(m).filter(x=>!x.shackled&&(x.tr||50)<45);
+ if(!pals.length)return;
+ const p=pals[0];
+ if(flag('palleft_'+m.k+'_'+p.k))return;
+ setf('palleft_'+m.k+'_'+p.k);
+ Q.push(()=>evLeaveTogether(m,p));
+}
+function evLeaveTogether(gone,pal){
+ if(!pal||pal.st!=='ok')return next();
+ S('Not Alone','camp',`<p>${nm(pal)} has been quiet since ${nm(gone)} left. At the edge of camp, a second bedroll is already tied.</p><p class="q">"I go where ${he(gone)} went," says ${nm(pal)}. "We said we would."</p>`,[
+  {t:`Let ${esc(pal.name)} go after them`,f:()=>{pal.st='gone';pal.gone={place:placeName(),with:gone.name};log(pal.name+' left to follow '+gone.name+'.');adjAll('mor',-3);S('Two Gone','dark',`<p>${nm(pal)} walks out along the same track and does not come back. The wagon is lighter by two.</p>`,[cont()]);}},
+  {t:`Ask ${esc(pal.name)} to stay`,f:()=>{
+   if(chance(.45+(pal.tr||0)/200)){pal.tr=clamp((pal.tr||50)+8,0,100);S('Stays','camp',`<p>${nm(pal)} unties the roll, slowly, and sits down again. "For now," ${he(pal)} says. It is not a promise with a date on it.</p>`,[cont()]);}
+   else{pal.st='gone';pal.gone={place:placeName(),with:gone.name};S('Gone Anyway','dark',`<p>Nothing you say holds. ${nm(pal)} is already walking.</p>`,[cont()]);}
+  }}
+ ]);
+}
+
+/* ---------- 15. journal of major choices ---------- */
+function journalMajor(title,text){
+ if(!G)return;
+ if(!G.journal)G.journal=[];
+ const line=text||title;
+ G.journal.push({d:G.day||0,date:typeof dateStr==='function'?dateStr():'',title:title||'Note',t:line});
+ if(G.journal.length>80)G.journal.shift();
+}
+function majorJournalScreen(back){
+ const backF=back||(typeof mapScreen==='function'?mapScreen:menu);
+ const rows=(G.journal&&G.journal.length)?G.journal.slice().reverse().map(l=>`<div><b>${esc(l.date||'')}</b> — <i>${esc(l.title||'')}</i>${l.t?' — '+esc(l.t):''}</div>`).join(''):'<p class="dim">No major choices have been written down yet. They will be, as the road requires them.</p>';
+ S('Major Choices','camp',`<p>A shorter book than the daily journal: the turns that will still matter at the end of the road.</p><div class="log" style="max-height:none">${rows}</div>`,[{t:'Back',f:backF}],{esc:0});
+}
+
+/* ---------- 18. towns & side jobs; 19. crime & law ---------- */
+function trailHubOpts(lm){
+ const o=[];
+ if(!lm)return o;
+ if(gameStock()>=1&&(lm.store||lm.type==='fort'||lm.type==='town'))o.push({t:'Sell meat and fish',f:()=>sellGameScreen(lm)});
+ if(lm.type==='river'||(lm.river&&G.crossPending===lm.id)||lm.type==='spring')o.push({t:'Fish the water (takes a day)',f:()=>fishTheWater(lm)});
+ if(lm.type==='fort'||lm.type==='town'){
+  o.push({t:'Look for a day\'s work',f:()=>townWork(lm)});
+  o.push({t:'Odd jobs and talk',f:()=>townOdds(lm)});
+  o.push({t:'Sit in on a game of cards',f:()=>townGamble(lm)});
+ }
+ if((lm.type==='fort'||lm.type==='town')&&(G.wanted||0)>=3)o.push({t:'Ask about the law (you may already be known)',cls:'red',f:()=>evLawman(lm)});
+ if(lm.type==='rock'||lm.type==='rock2')o.push({t:'Carve a name and rest an hour',f:()=>{crew().forEach(m=>m.mor=clamp((m.mor||50)+2,0,100));log('Carved a name at '+lm.n+'.');S('A Name on the Rock','rock',`<p>You add a name to the thousand already there. The stone is indifferent, and that is a kind of comfort. The party sits in the shade and eats something that is not dust.</p>`,[cont('Continue',()=>landmarkHub(lm))]);}});
+ return o;
+}
+function townWork(lm){
+ const pay=ri(4,12)+((G.rep||50)>=60?3:0)-((G.wanted||0)>=2?3:0);
+ const tired=ri(3,8);
+ advanceDay(false);
+ crew().forEach(m=>m.hp=clamp((m.hp||100)-tired,20,100));
+ if(!isInf('money'))G.money+=(Math.max(2,pay));
+ log(`Worked a day at ${lm.n} for ${money(Math.max(2,pay))}.`);
+ journalMajor('A day\'s work','Earned '+money(Math.max(2,pay))+' at '+lm.n+'.');
+ unlockAch('daywork');
+ S('A Day\'s Work',(LMT[lm.id]||{}).art||'town',`<p>There is always a wagon to unload, a fence to mend, a load to stack. You work until the light changes and are paid ${money(Math.max(2,pay))}. Everyone is a little more tired, and a little more solvent.</p>`,[cont('Continue',()=>landmarkHub(lm))]);
+}
+function townOdds(lm){
+ const roll=R();
+ if(roll<.3){
+  const find=ri(2,8);if(!isInf('money'))G.money+=find;
+  return S('A Small Kindness',(LMT[lm.id]||{}).art||'town',`<p>A woman asks you to carry a crate up a stair. She pays ${money(find)} and will not hear a refusal. The crate is heavier than it looks, and the money is real.</p>`,[cont('Continue',()=>landmarkHub(lm))]);
+ }
+ if(roll<.6){
+  adjAll('mor',3);
+  return S('A Meal Offered',(LMT[lm.id]||{}).art||'town',`<p>Someone at a doorway offers coffee and a plate. You do not pay. The party sits in the shade and remembers that towns exist.</p>`,[cont('Continue',()=>landmarkHub(lm))]);
+ }
+ if(roll<.8){
+  return evLocalTrouble(lm);
+ }
+ S('Nothing Doing',(LMT[lm.id]||{}).art||'town','<p>You walk the street twice. Nobody needs a hand today, and nobody is selling a story worth the time.</p>',[cont('Continue',()=>landmarkHub(lm))]);
+}
+function evLocalTrouble(lm){
+ S('Local Trouble',(LMT[lm.id]||{}).art||'town',`<p>Two men are already arguing in the street when you turn the corner. One of them looks at you as if you might be a useful fact. The other has a split lip and a worse idea.</p>`,[
+  {t:'Step in and keep it from getting worse',f:()=>{G.rep=clamp((G.rep||50)+3,0,100);G.karma=clamp((G.karma||0)+2,-100,100);S('Stepped In','town','<p>You put a hand on an arm and say enough words, in the right order. The street remembers that you did. Nobody is badly hurt.</p>',[cont('Continue',()=>landmarkHub(lm))]);}},
+  {t:'Walk on',f:()=>landmarkHub(lm)},
+  {t:'Take a side, roughly',cls:'red',f:()=>{
+   G.wanted=(G.wanted||0)+1;G.rep=clamp((G.rep||50)-4,0,100);
+   const L=lead();if(L)L.hp=clamp((L.hp||100)-6,8,100);
+   journalMajor('Trouble at '+lm.n,'You took a side in a street fight.');
+   S('A Side Taken','dark','<p>It is over quickly. You are not badly hurt. A man on the porch watched the whole thing, and he did not look like a friend.</p>',[cont('Continue',()=>landmarkHub(lm))]);
+  }}
+ ]);
+}
+function townGamble(lm){
+ S('A Game of Cards',(LMT[lm.id]||{}).art||'town',`<p>A low room, a greasy deck, three men who have been here longer than the coffee. The stakes are small and the smiles are not.</p>`,[
+  {t:'Play straight ($5)',dis:(G.money||0)<5&&!isInf('money'),f:()=>{
+   if(!isInf('money'))G.money-=5;
+   if(chance(.45)){const w=ri(8,18);if(!isInf('money'))G.money+=w;S('A Win','town',`<p>The cards come your way, once. You walk out with ${money(w)}, and with the sense that it will not happen twice.</p>`,[cont('Continue',()=>landmarkHub(lm))]);}
+   else S('A Loss','town','<p>The cards do not come your way. Five dollars learn a new home. You walk back to the wagon wiser by a lesson you already knew.</p>',[cont('Continue',()=>landmarkHub(lm))]);
+  }},
+  {t:'Cheat, if you can ($5 to sit, more if it works)',cls:'red',dis:(G.money||0)<5&&!isInf('money'),f:()=>{
+   if(!isInf('money'))G.money-=5;
+   if(chance(.4)){const w=ri(16,40);if(!isInf('money'))G.money+=w;G.wanted=(G.wanted||0)+1;G.rep=clamp((G.rep||50)-5,0,100);journalMajor('A sharp game','You cheated at cards in '+lm.n+'.');S('A Sharp Game','dark',`<p>The cards do what you tell them. You leave with ${money(w)}. One of the men watches you all the way to the door.</p>`,[cont('Continue',()=>landmarkHub(lm))]);}
+   else{G.wanted=(G.wanted||0)+2;const L=lead();if(L)L.hp=clamp((L.hp||100)-10,8,100);G.rep=clamp((G.rep||50)-8,0,100);S('Caught','dark','<p>They are better at this than you are, and they do not like a cheat. You get out of the room, and not much else can be said for the evening. The law, if it is in town, may hear of it.</p>',[cont('Continue',()=>landmarkHub(lm))]);}
+  }},
+  {t:'Leave the room',f:()=>landmarkHub(lm)}
+ ]);
+}
+function evLawman(lm){
+ const w=G.wanted||0;
+ if(w<1)return S('No Interest',(lm&&(LMT[lm.id]||{}).art)||'fort','<p>The deputy looks you over and finds nothing he is paid to care about.</p>',[cont('Continue',lm?()=>landmarkHub(lm):next)]);
+ const fine=Math.min(G.money||0,10+w*8);
+ S('The Law',(lm&&(LMT[lm.id]||{}).art)||'fort',`<p>A man with a badge stops the wagon as if he had been waiting for it. He has a paper, or he talks as if he does. "I have heard your name," he says. "We can do this the cheap way or the long way."</p>`,[
+  {t:fine>0?`Pay a fine (${money(fine)}) and be on your way`:'You have no money for a fine',dis:fine<=0,f:()=>{if(!isInf('money'))G.money-=fine;G.wanted=Math.max(0,(G.wanted||0)-2);G.rep=clamp((G.rep||50)+1,0,100);journalMajor('A fine','Paid the law '+money(fine)+'.');S('Paid','fort','<p>The paper, if it was real, is folded away. You are lighter, and still free to go.</p>',[cont('Continue',lm?()=>landmarkHub(lm):next)]);}},
+  {t:'Talk your way out of it',f:()=>{
+   if(chance(.35+Math.max(0,(G.rep||50)-40)/200)){G.wanted=Math.max(0,(G.wanted||0)-1);S('Talked Clear','fort','<p>You say enough true things, in a useful order. He lets the wagon go, and watches it until it is small.</p>',[cont('Continue',lm?()=>landmarkHub(lm):next)]);}
+   else{G.wanted=(G.wanted||0)+1;S('Not Enough','fort','<p>He is not moved. "We will see each other again," he says, and he sounds like a man who keeps that kind of promise.</p>',[cont('Continue',lm?()=>landmarkHub(lm):next)]); }
+  }},
+  {t:'Run for the road',cls:'red',f:()=>{G.wanted=(G.wanted||0)+2;G.rep=clamp((G.rep||50)-6,0,100);if(chance(.3)){const L=lead();if(L)L.hp=clamp((L.hp||100)-8,8,100);}S('Away','dark','<p>The wagon leaves faster than dignity allows. A shout follows it, and then only dust. This will not be the last time the law looks for you.</p>',[cont('Continue',lm?()=>landmarkHub(lm):next)]);}}
+ ]);
+}
+function tickLaw(){
+ if(!G)return;
+ if((G.wanted||0)>=3&&(typeof atFortOrTown==='function'?atFortOrTown():false)&&chance(.22)&&!flag('law_'+G.day)){
+  setf('law_'+G.day);
+  Q.push(()=>evLawman(typeof curLm==='function'?curLm():null));
+ }else if((G.wanted||0)>=5&&chance(.06)&&!flag('law_'+G.day)){
+  setf('law_'+G.day);
+  Q.push(()=>evLawman(null));
+ }
+}
+
+/* ---------- 20. marriage & birth (opposite-gender adults only) ---------- */
+function canMarryPair(a,b){
+ if(!a||!b||a===b)return false;
+ if(a.st!=='ok'||b.st!=='ok')return false;
+ if(ageNum(a)<18||ageNum(b)<18)return false;
+ if(gOf(a)===gOf(b))return false;
+ if(a.k==='leader'&&relOf(b)==='spouse')return false;
+ if(b.k==='leader'&&relOf(a)==='spouse')return false;
+ if(a.marriedTo||b.marriedTo||a.spouseOf||b.spouseOf)return false;
+ if(relOf(a)==='spouse'||relOf(b)==='spouse')return false;
+ const close=['child','parent','sibling','pibling'];
+ if(close.indexOf(relOf(a))>=0&&(relOf(a)==='child'||relOf(b)==='child')){
+  /* a parent may not marry their child; check names/keys of family */
+ }
+ if(relOf(a)==='child'||relOf(b)==='child')return false;
+ if((a.parentOf&&a.parentOf.indexOf&&a.parentOf.indexOf(b.k)>=0)||(b.parentOf&&b.parentOf.indexOf&&b.parentOf.indexOf(a.k)>=0))return false;
+ if(a.spouseOf===b.k||b.spouseOf===a.k)return false;
+ if(typeof isCaptive==='function'&&(isCaptive(a)||isCaptive(b)))return false;
+ if(typeof enslavedNow==='function'&&(enslavedNow(a)||enslavedNow(b)))return false;
+ return true;
+}
+function marriagePairs(){
+ const people=crew().filter(m=>m&&m.st==='ok'&&ageNum(m)>=18);
+ const out=[];
+ for(let i=0;i<people.length;i++){
+  for(let j=i+1;j<people.length;j++){
+   if(canMarryPair(people[i],people[j]))out.push([people[i],people[j]]);
+  }
+ }
+ return out;
+}
+function marryMenu(back){
+ const backF=back||menu;
+ const pairs=marriagePairs();
+ if(!pairs.length)return S('No Wedding Today','camp','<p>There is no pair on this wagon who can marry: both must be adults, of opposite gender, free, and not already married to each other. The rule does not bend.</p>',[cont('Back',backF)]);
+ const o=pairs.map(p=>({t:`${esc(p[0].name)} and ${esc(p[1].name)}`,f:()=>doMarry(p[0],p[1],backF)}));
+ o.push({t:'Back',f:backF});
+ S('A Trail Wedding','camp','<p>If two adults on this wagon wish to marry, and they are a man and a woman, the trail will have to do for a church.</p>',o,{esc:o.length-1});
+}
+function doMarry(a,b,back){
+ if(!canMarryPair(a,b))return marryMenu(back);
+ a.marriedTo=b.k;b.marriedTo=a.k;
+ a.spouseOf=b.k;b.spouseOf=a.k;
+ adjBond(a,b,8);
+ a.mor=clamp((a.mor||50)+8,0,100);b.mor=clamp((b.mor||50)+8,0,100);
+ a.tr=clamp((a.tr||50)+4,0,100);b.tr=clamp((b.tr||50)+4,0,100);
+ adjAll('mor',3);
+ log(`${a.name} and ${b.name} were married on the trail.`);
+ journalMajor('A wedding',a.name+' and '+b.name+' were married.');
+ unlockAch('married');
+ /* Shortened on-trail expecting: only if they wish a child and both agree later; start a quiet chance. */
+ a.expectFrom=b.k;b.expectFrom=a.k;a.expectDay=(G.day||0)+ri(18,28);
+ S('I Do','camp',`<p>There is no church, and no need of one that the two of them cannot do without. ${nm(a)} and ${nm(b)} say the words in the open, and the party stands around them like a pew. It is done.</p><p class="dim">The days ahead may yet bring a child. The wagon will have to make room if they do.</p>`,[cont('Continue',back||menu)]);
+}
+function tickBirths(){
+ crew().forEach(m=>{
+  if(!m||m.st!=='ok'||!m.expectDay||m.expectFrom==null)return;
+  if(ageNum(m)<18){m.expectDay=null;m.expectFrom=null;return;}
+  if((G.day||0)<m.expectDay)return;
+  if(gOf(m)!=='f')return;
+  if(flag('birth_'+m.k+'_'+m.expectDay))return;
+  setf('birth_'+m.k+'_'+m.expectDay);
+  Q.push(()=>evBirth(m));
+ });
+}
+function evBirth(m){
+ if(!m||m.st!=='ok'||ageNum(m)<18)return next();
+ const other=crew().find(x=>x.k===m.expectFrom||x.k===m.marriedTo)||null;
+ m.expectDay=null;
+ const g=chance(.5)?'f':'m';
+ const taken=(G.members||[]).map(x=>x&&x.name).filter(Boolean);const name=typeof periodName==='function'?periodName(g,taken):(g==='f'?'Mary':'John');
+ if(wagonFull()){
+  /* still born into the party by making room in flavor — if truly full, record as traveling with mother; maxParty in god is larger */
+ }
+ const baby={
+  k:typeof godUniqueKey==='function'?godUniqueKey('b'):('b'+(G.members.length+1)),
+  arch:'child',g:g,rel:'other',relOther:'child of the party',name:name,
+  age:0,look:typeof randomLook==='function'?randomLook(g,'child'):null,
+  hp:80,mor:70,tr:60,st:'ok',ail:null,said:{},conf:{},sec:{},fl:{},bs:0,loyal:false,mem:[],
+  bornOnTrail:true,parentOf:null,parents:[m.k,other?other.k:null].filter(Boolean)
+ };
+ if(typeof applyAgeSafety==='function')applyAgeSafety(baby);
+ baby.age=0;baby.enslaved=false;baby.shackled=false;
+ if(m.parentOf){if(m.parentOf.indexOf(baby.k)<0)m.parentOf.push(baby.k);}else m.parentOf=[baby.k];
+ if(other){if(other.parentOf){if(other.parentOf.indexOf(baby.k)<0)other.parentOf.push(baby.k);}else other.parentOf=[baby.k];}
+ G.members.push(baby);
+ m.hp=clamp((m.hp||100)-12,20,100);
+ adjAll('mor',6);
+ log(name+' was born on the trail to '+m.name+(other?' and '+other.name:'')+'.');
+ journalMajor('A birth',name+' was born on the trail.');
+ unlockAch('born');
+ S('A New Voice','camp',`<p>The wagon stops. What follows is work, and waiting, and then a sound the prairie has not heard from this party before. ${nm(m)} lives. The child is a ${g==='f'?'girl':'boy'}, and ${hisOrHer(baby)} name is <b>${esc(name)}</b>.</p><p class="dim">A newborn is not a person you can put to work, or to harm. The wagon will carry ${him(baby)}, and that is the whole of the job.</p>`,[cont()]);
+}
+function hisOrHer(m){return gOf(m)==='f'?'her':'his';}
+
+/* ---------- 21. legacy; 22. achievements & endings ---------- */
+const LEGACY_KEY='santaFeWay.v1.legacy';
+const ACH_KEY='santaFeWay.v1.achs';
+const ACHS=[
+ {id:'arrive',n:'The Plaza',d:'Reach Santa Fe'},
+ {id:'cutoff',n:'The Dry Road',d:'Take the Cimarron Cutoff'},
+ {id:'mountain',n:'The Mountain Road',d:'Take the Mountain Route'},
+ {id:'meatmoney',n:'Hides and Meat',d:'Sell meat or fish for cash'},
+ {id:'mercy',n:'A Place on the Wagon',d:'A former captive joins in good faith'},
+ {id:'revenge',n:'Unfinished Business',d:'Meet someone you wronged, again'},
+ {id:'married',n:'A Trail Wedding',d:'Two adult members marry'},
+ {id:'born',n:'A New Voice',d:'A child is born on the trail'},
+ {id:'amp',n:'To Save a Life',d:'Amputate to save a life from an infected shot or arrow'},
+ {id:'daywork',n:'Honest Work',d:'Work a day in a town or fort'},
+ {id:'clean',n:'A Clean Arrival',d:'Arrive with a good name and no graves'},
+ {id:'allalive',n:'Everyone Who Started',d:'Arrive with the whole starting party alive'}
+];
+function loadAchs(){try{return JSON.parse(localStorage.getItem(ACH_KEY)||'[]');}catch(e){return [];}}
+function unlockAch(id){
+ if(!id)return;
+ try{
+  const a=loadAchs();
+  if(a.indexOf(id)>=0)return;
+  a.push(id);
+  localStorage.setItem(ACH_KEY,JSON.stringify(a));
+  if(G){if(!G.achGot)G.achGot=[];if(G.achGot.indexOf(id)<0)G.achGot.push(id);}
+ }catch(e){}
+}
+function achListHtml(){
+ const got=loadAchs();
+ return ACHS.map(a=>`<div>${got.indexOf(a.id)>=0?'<b>✓</b>':'<span class="dim">·</span>'} <b>${esc(a.n)}</b> — ${esc(a.d)}</div>`).join('');
+}
+function achScreen(back){
+ S('Marks of the Road','camp',`<p>What the road has already written down, across the games you have played on this machine.</p><div class="log" style="max-height:none">${achListHtml()||'<p class="dim">None yet.</p>'}</div>`,[{t:'Back',f:back||(typeof showTitle==='function'?showTitle:menu)}],{esc:0});
+}
+function saveLegacyOffer(E){
+ const people=crew().filter(m=>m&&m.st==='ok');
+ if(!people.length)return;
+ const pack=people.map(m=>({
+  name:m.name,g:gOf(m),age:ageNum(m),rel:relOf(m),arch:ak(m),look:m.look,
+  tr:m.tr,mor:m.mor,amp:m.amp||null,bornOnTrail:!!m.bornOnTrail,
+  parents:m.parents||null,marriedToName:(crew().find(x=>x.k===m.marriedTo)||{}).name||null
+ }));
+ try{localStorage.setItem(LEGACY_KEY,JSON.stringify({day:G.day,end:E,date:typeof dateStr==='function'?dateStr():'',leader:lead()&&lead().name,people:pack}));}catch(e){}
+}
+function loadLegacy(){try{return JSON.parse(localStorage.getItem(LEGACY_KEY)||'null');}catch(e){return null;}}
+function endExtraOpts(E){
+ const o=[];
+ o.push({t:'Write a last line for each person',f:()=>endEpitaphs(E)});
+ o.push({t:'Major choices',f:()=>majorJournalScreen(()=>typeof endGame2==='function'?endGame2(E):endGame(E,true))});
+ o.push({t:'Marks of the road',f:()=>achScreen(()=>typeof endGame2==='function'?endGame2(E):endGame(E,true))});
+ if(crew().some(m=>m&&m.st==='ok'))o.push({t:'Begin a legacy journey (a survivor, or a child grown)',f:()=>legacyPick(E)});
+ return o;
+}
+function endEpitaphs(E){
+ const people=(G.members||[]).slice();
+ const nextP=(i)=>{
+  if(i>=people.length)return typeof endGame2==='function'?endGame2(E):endGame(E,true);
+  const m=people[i];
+  const fate=m.st==='ok'?(typeof epiSurv==='function'?strip(epiSurv(m,E)).slice(0,180):'Lived.'):(typeof fateLine==='function'?strip(fateLine(m)).slice(0,180):(m.st||''));
+  S('A Last Line','grave',`<p><b>${esc(m.name)}</b> — ${esc(fate)}</p><p>If you wish, write a last line for them. It will be kept with the ending.</p><input class="txt" id="epi" maxlength="80" placeholder="A last line (optional)">`,[
+   {t:'Keep this line',f:()=>{const v=($('epi')&&$('epi').value.trim())||'';if(v){m.endEpi=v;if(!G.endEpi)G.endEpi={};G.endEpi[m.k]=v;}nextP(i+1);}},
+   {t:'Skip',f:()=>nextP(i+1)}
+  ],{bind:()=>{const e=$('epi');if(e)setTimeout(()=>{try{e.focus();}catch(x){}},40);}});
+ };
+ nextP(0);
+}
+function legacyPick(E){
+ saveLegacyOffer(E);
+ const L=loadLegacy();
+ if(!L||!L.people||!L.people.length)return S('No One Left','camp','<p>There is no one left to carry a name forward.</p>',[cont('Back',()=>typeof endGame2==='function'?endGame2(E):endGame(E,true))]);
+ const o=L.people.map(p=>({t:`${esc(p.name)} (${p.age<18?'will go as a grown child of the trail':esc(p.arch||'companion')}, ${p.g==='f'?'female':'male'})`,f:()=>startLegacy(p,L)}));
+ o.push({t:'Back',f:()=>typeof endGame2==='function'?endGame2(E):endGame(E,true)});
+ S('A Legacy Journey','camp','<p>Someone who lived through the last road can start the next one, carrying what the trail made of them. A child will go as a grown person. The new game is still a wagon, still a road, still a choice.</p>',o,{esc:o.length-1});
+}
+function startLegacy(p,L){
+ try{localStorage.setItem(LEGACY_KEY,JSON.stringify(Object.assign({},L,{chosen:p})));}catch(e){}
+ G._legacyStart=p;
+ if(typeof showTitle==='function'){
+  S('The Next Road','trail',`<p><b>${esc(p.name)}</b> will lead the next wagon. ${p.age<18?He_( {g:p.g} )+' is grown now, and remembers the first road the way a person remembers a fire: not all of it, and enough.':He_({g:p.g})+' remembers the last road, and will not pretend otherwise.'}</p><p class="dim">Start a new game from the title. On setup, use “Carry a legacy forward” if it is offered.</p>`,[{t:'To the title',f:showTitle}]);
+ }else showTitle();
+}
+function applyLegacyToSetup(){
+ const L=loadLegacy();
+ if(!L||!L.chosen)return null;
+ return L.chosen;
+}
+
+/* ---------- 23. amputation guard (infected limb gunshot/arrow only) ---------- */
+function canAmputate(m){
+ if(!m||!m.ail)return false;
+ const loc=m.ail.loc;
+ const limb=['arm','shoulder','leg'].indexOf(loc)>=0;
+ if(!limb)return false;
+ if(m.ail.t==='brokenleg'||m.ail.t==='frostbite'||m.ail.t==='snakebite'||m.ail.t==='bruise')return false;
+ const from=m.ail.from||(m.ail.t==='gunshot'||m.ail.t==='arrow'?m.ail.t:null);
+ const infected=m.ail.t==='gangrene'||(m.ail.infect||0)>=2;
+ if(!infected)return false;
+ return from==='gunshot'||from==='arrow';
+}
+
+/* ---------- daily hook ---------- */
+function tickTrailLife(){
+ if(!G)return;
+ tickRevenge();
+ tickBonds();
+ tickLaw();
+ tickBirths();
+ /* desertion follow */
+ (G.members||[]).forEach(m=>{
+  if(m&&m.st==='gone'&&m._palChk!==G.day){m._palChk=G.day;noteDesertPals(m);}
+ });
+}
+
+function hookForkAch(route){
+ journalMajor('A fork',route==='cutoff'?'Took the Cimarron Cutoff.':'Took the Mountain Route.');
+ unlockAch(route==='cutoff'?'cutoff':'mountain');
+}
+function hookArriveAch(E){
+ unlockAch('arrive');
+ const graves=(G.graves||[]).length;
+ if((G.karma||0)>=25&&graves===0)unlockAch('clean');
+ const startN=(G.startCount||G.members.length);
+ if(crew().length>=startN&&graves===0)unlockAch('allalive');
+}
+
+/* peddler extra option builder */
+function peddlerSellOpt(){
+ if(gameStock()<1)return null;
+ return {t:'Sell meat and fish to the peddler',f:()=>sellGameScreen(null,next)};
+}
+
+
+function applyLegacyLeader(){
+ const p=(typeof SETUP!=='undefined'&&SETUP.legacy)||null;
+ if(!p||!G)return;
+ const L=lead();if(!L)return;
+ L.name=p.name;L.g=p.g==='f'?'f':'m';
+ if(p.look)L.look=typeof fitLook==='function'?fitLook(p.look,L.g,ageGroup(L.age||30)):p.look;
+ if(p.amp)L.amp=p.amp;
+ if(p.age<18)L.age=18+((typeof ri==='function')?ri(0,10):4);
+ else L.age=Math.max(18,p.age);
+ if(L.look&&typeof applyLookGender==='function')applyLookGender(L);
+ L.mor=clamp((p.mor||60)+4,40,100);
+ log(L.name+' leads this wagon, carrying the last road forward.');
+ journalMajor('A legacy',L.name+' took the next wagon.');
+ try{SETUP.legacy=null;}catch(e){}
+}
+
+const _storeScreen=typeof storeScreen==='function'?storeScreen:null;
+if(_storeScreen){
+ storeScreen=function(opt){
+  opt=opt||{};
+  if(typeof repPriceMult==='function')opt.mult=(opt.mult||1)*repPriceMult();
+  return _storeScreen(opt);
+ };
+}
+const _huntResult=typeof huntResult==='function'?huntResult:null;
+if(_huntResult){
+ huntResult=function(H){
+  const cap=G&&G.onFoot?50:100;
+  const got=Math.min((H&&H.meat)||0,cap);
+  if(typeof addGameMeat==='function')addGameMeat(got);
+  return _huntResult(H);
+ };
+}
+const _cassHunt=typeof cassHunt==='function'?cassHunt:null;
+if(_cassHunt){
+ cassHunt=function(c){
+  const food0=G?G.food||0:0;
+  const r=_cassHunt(c);
+  if(G&&typeof addGameMeat==='function'){const d=(G.food||0)-food0;if(d>0)addGameMeat(d);}
+  return r;
+ };
+}
+const _doAmputate=typeof doAmputate==='function'?doAmputate:null;
+if(_doAmputate){
+ doAmputate=function(m){
+  if(typeof canAmputate==='function'&&!canAmputate(m)){
+   return S('Not That Kind of Wound','camp','<p>This is not a wound that amputation would help. A simple break, a bite, or a cold injury is not treated that way. Medicine, rest, and time are what it needs.</p>',[cont()]);
+  }
+  const r=_doAmputate(m);
+  if(typeof unlockAch==='function')unlockAch('amp');
+  if(typeof journalMajor==='function'&&m)journalMajor('To save a life',m.name+' lived, at a permanent cost.');
+  return r;
+ };
+}
 /* ================= TITLE, NEW GAME, BOOT ================= */
 let SETUP={pro:'farmer',names:[],month:4,lg:'m',lage:35,god:false,slots:null,notes:[],nComp:4};
 const SLOT_DEF=['spouse','child','elder','hand'];
@@ -10299,6 +10990,8 @@ function showTitle(){
  if(sv)o.push({t:`Continue the journey (${esc(sv.members[0].name)}, ${Math.round(sv.miles)} miles, day ${sv.day}${sv.god?', GOD MODE':''})`,f:()=>{G=sv;if(!G.started)G.started=true;Q.length=0;menu();}});
  o.push({t:'How the trail works',f:howTo});
  o.push({t:'Hall of the Remembered',f:hall});
+ if(typeof achScreen==='function')o.push({t:'Marks of the road',f:()=>achScreen(showTitle)});
+ if(typeof loadLegacy==='function'){const Lg=loadLegacy();if(Lg&&Lg.chosen)o.splice(1,0,{t:`Carry a legacy forward (${esc(Lg.chosen.name)})`,f:()=>{SETUP.god=false;SETUP.legacy=Lg.chosen;pickPro();}});}
  const ascii=`<div class="asc">      ___________________
      /  S A N T A   F E  \\
     /_______  W A Y ______\\
@@ -10336,6 +11029,7 @@ function pickMonth(){
 function startNew(month){
  if((!SETUP.cfg||!SETUP.cfg.length)&&SETUP.slots&&SETUP.slots.length){const b=setupBlob();SETUP.names=b.names;SETUP.cfg=b.cfg;}
  newGame(SETUP.pro,SETUP.names,month,SETUP.lg,SETUP.cfg,{god:SETUP.god,lage:SETUP.lage,llook:SETUP.llook});
+ if(typeof applyLegacyLeader==='function')applyLegacyLeader();
  if(G.god){G.cheats={money:true};applyCheats();}
  Q.length=0;
  const P=PROS.find(p=>p.id===SETUP.pro);
