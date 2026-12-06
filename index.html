@@ -211,7 +211,13 @@ body.layout-new .psize .sbtn{min-width:48px;min-height:48px;font-size:22px}
 }
 body.layout-classic #optsPri{display:none}
 .psize{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;padding:8px;border:1px dashed #7a5a2a;background:rgba(255,240,200,.3)}
-.psize .sbtn{min-width:48px;min-height:44px;font-size:20px}
+ .psize .sbtn{min-width:48px;min-height:44px;font-size:20px}
+
+.psize .dim{flex:1 1 100%;overflow-wrap:anywhere;min-width:0}
+.psize-fam{gap:10px}
+.psize-fam label{display:inline-flex;align-items:center;gap:6px;flex:0 1 auto}
+.psize-fam .fam-kids{display:inline-flex;align-items:center;flex-wrap:nowrap;gap:8px;flex:0 0 auto}
+
 
 
 /* t116: PWA / Android text fit — keep copy inside its boxes at narrow widths and larger text */
@@ -265,19 +271,6 @@ body{font-size:clamp(15px,4.2vw,17px)}
  .btn{font-size:clamp(14px,4vw,16px)}
 }
 body.layout-new .btn{font-size:clamp(15px,4.2vw,17px)}
-
-
-/* PWA standalone: keep the sticky option bar above the iPhone home indicator,
-   and keep the banner out from under the notch / status bar. */
-html{height:100%;}
-body{min-height:100vh;min-height:100dvh;
- padding-top:env(safe-area-inset-top,0px);
- padding-left:env(safe-area-inset-left,0px);
- padding-right:env(safe-area-inset-right,0px);}
-#app{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px));}
-@media(max-width:859px){
- body.layout-new #optsPri{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));}
-}
 
 </style>
 </head>
@@ -467,7 +460,7 @@ const isOk=k=>{const m=npc(k);return !!m&&m.st==='ok';};
 const nm=m=>`<b>${esc((m&&m.name)||'someone')}</b>`;
 const nk=k=>{const m=npc(k);return m?esc(m.name):k;};
 const flag=k=>G.flags[k];
-const setf=(k,v)=>{G.flags[k]=(v===undefined?true:v);};
+const setf=(k,v)=>{G.flags[k]=(v===undefined?true:v);if(G){if(!G.flagDay)G.flagDay={};if(G.flags[k]&&G.flagDay[k]==null)G.flagDay[k]=G.day||0;}};
 const incf=(k,n)=>{G.flags[k]=(G.flags[k]||0)+(n===undefined?1:n);};
 const curMonth=()=>new Date(Date.UTC(1849,G.month0,1+G.day)).getUTCMonth();
 const isCold=()=>[10,11,0,1,2].includes(curMonth());
@@ -628,9 +621,10 @@ const pos=m=>gOf(m)==='f'?'her':'his';
 const refl=m=>gOf(m)==='f'?'herself':'himself';
 const relOf=m=>(m&&m.rel)||(m&&m.k&&ARCH[ak(m)]?ARCH[ak(m)].rel:'friend');
 const closeOf=m=>CLOSE[relOf(m)]||.3;
-const REL_ORDER=['spouse','parent','grandparent','pibling','sibling','child','nibling','cousin','friend','hired','stranger','enslaved','freed','captive','traveler'];
-function relLabel(rel,g){
+const REL_ORDER=['spouse','parent','grandparent','pibling','sibling','child','nibling','cousin','friend','hired','stranger','traveler','freed','other','enslaved','captive'];
+function relLabel(rel,g,m){
  if(rel==='leader')return 'Leader';
+ if(rel==='other')return (m&&typeof relCustomLabel==='function')?relCustomLabel(m):'Companion';
  const rec=REL[rel]||REL.friend;
  return rec[g==='f'?'f':'m'];
 }
@@ -664,6 +658,7 @@ function relPickList(p,g,opts){
    out.push({r:r,label:rec[want],ok:true});
   }
  });
+ if(!out.some(x=>x.r==='other'))out.push({r:'other',label:'Other…',ok:true});
  return out;
 }
 function applyRelationship(m,rel,L){
@@ -676,15 +671,17 @@ function applyRelationship(m,rel,L){
  if(ageNum(m)<rng[0]||ageNum(m)>rng[1])m.age=relDefaultAge(rel,L,p);
  const f=fitAgeRel(p,rel,ageNum(m),L);
  m.rel=f.rel;m.age=f.age;
- if(m.rel==='enslaved')m.tr=Math.min(m.tr,22);
- if(m.rel==='freed'){m.freed=true;m.tr=Math.max(m.tr,48);m.shackled=false;m.boundHow=null;}
+ if(m.rel==='enslaved'){m.enslaved=true;m.tr=Math.min(m.tr,22);}
+ if(m.rel==='freed'){m.freed=true;m.enslaved=false;m.tr=Math.max(m.tr,48);m.shackled=false;m.boundHow=null;}
+ if(m.rel==='other'&&m.relOther){}
  if(m.rel==='spouse')m.g=(leadG()==='f'?'m':'f');
- if(typeof autoShackleIfNeeded==='function')autoShackleIfNeeded(m);
+ if(m.rel!=='enslaved'&&!m.enslaved&&typeof autoShackleIfNeeded==='function'){}
+ if(m.enslaved||m.rel==='enslaved'){if(typeof autoShackleIfNeeded==='function')autoShackleIfNeeded(m);}
 }
-const isHeld=m=>!!(m&&m.k!=='leader'&&relOf(m)==='enslaved');
+const isHeld=m=>!!(m&&m.k!=='leader'&&(typeof isEnslaved==='function'?isEnslaved(m):relOf(m)==='enslaved'));
 const wantsFreedom=m=>!!(m&&m.st==='ok'&&m.k!=='leader'&&(isHeld(m)||(ak(m)==='enslaved'&&relOf(m)!=='freed'&&!m.freed)));
-function enslavedLike(m){return !!(m&&m.k!=='leader'&&(isHeld(m)||ak(m)==='enslaved'));}
-function enslavedNow(m){return !!(m&&m.k!=='leader'&&!m.freed&&relOf(m)!=='freed'&&(relOf(m)==='enslaved'||ak(m)==='enslaved'));}
+function enslavedLike(m){return !!(m&&m.k!=='leader'&&(isHeld(m)||ak(m)==='enslaved'||m.enslaved));}
+function enslavedNow(m){return !!(m&&m.k!=='leader'&&!m.freed&&relOf(m)!=='freed'&&((typeof isEnslaved==='function'&&isEnslaved(m))||relOf(m)==='enslaved'||m.enslaved||ak(m)==='enslaved'));}
 function isCaptive(m){
  if(!m)return false;
  if(m.rel==='captive')return true;
@@ -730,6 +727,7 @@ function autoShackleIfNeeded(m){
  if(m.freed||relOf(m)==='freed')return false;
  if(ageNum(m)<18)return false;
  if(!enslavedNow(m))return false;
+ if(m.noIrons)return false;
  if(m.shackled)return false;
  m.shackled=true;
  m.boundHow='irons';
@@ -835,7 +833,7 @@ function harmFlags(m){return !ignoreBondHarm(m);}
 
 const spouseM=()=>G&&G.members&&G.members.find(m=>m.rel==='spouse');
 const spouseMale=()=>{const s=G&&G.members&&G.members.find(m=>m.rel==='spouse');return !!s&&gOf(s)==='m';};
-const roleName=m=>{if(!m)return '';if(m.k==='leader')return 'Leader';if(typeof isCaptive==='function'&&isCaptive(m))return 'Captive';const r=REL[relOf(m)]||REL.friend;return r[gOf(m)==='f'?'f':'m'];};
+const roleName=m=>{if(!m)return '';if(m.k==='leader')return 'Leader';if(relOf(m)==='other')return typeof relCustomLabel==='function'?relCustomLabel(m):'Companion';if(typeof isCaptive==='function'&&isCaptive(m))return 'Captive';const r=REL[relOf(m)]||REL.friend;let lab=r[gOf(m)==='f'?'f':'m'];if(typeof isEnslaved==='function'&&isEnslaved(m)&&relOf(m)!=='enslaved')lab=lab+' · enslaved';return lab;};
 function personLabel(m){
  if(!m)return '';
  const rel=m.k==='leader'?'Leader':roleName(m);
@@ -984,8 +982,8 @@ function moral(axis,mag,tag){
  out.sort((a,b)=>b.d-a.d);
  return out.slice(0,2).map(o=>`<p class="q">${o.t}</p>`).join('');
 }
-function adjAll(f,v){crew().forEach(m=>{if(v<0&&HARM_T&&skipBondWitness(HARM_T)&&!enslavedLike(m))return;m[f]=clamp(m[f]+v,0,100);});}
-function adjNpc(f,v){npcs().forEach(m=>{if(v<0&&HARM_T&&skipBondWitness(HARM_T)&&!enslavedLike(m))return;m[f]=clamp(m[f]+v,0,100);});}
+function adjAll(f,v){crew().forEach(m=>{if(m.k==='leader'&&(f==='tr'||f==='mor'))return;if(v<0&&HARM_T&&skipBondWitness(HARM_T)&&!enslavedLike(m))return;m[f]=clamp(m[f]+v,0,100);});}
+function adjNpc(f,v){npcs().forEach(m=>{if(m.k==='leader')return;if(v<0&&HARM_T&&skipBondWitness(HARM_T)&&!enslavedLike(m))return;m[f]=clamp(m[f]+v,0,100);});}
 
 /* ---------- new game ---------- */
 /* what ages a relationship to the leader allows, given the leader's age L */
@@ -1013,6 +1011,7 @@ const ageFloor=p=>(PDEF[p]&&PDEF[p].ageLo!=null)?PDEF[p].ageLo:6;
 const ageCeil=p=>(PDEF[p]&&PDEF[p].ageHi!=null)?PDEF[p].ageHi:85;
 /* make age + relationship sensible together; returns the (possibly adjusted) pair */
 function fitAgeRel(p,rel,age,L){
+ if(rel==='other')rel='other';
  if((rel==='enslaved'||rel==='freed')&&!canHoldRel(p,age))rel=(ARCH_REL[p]||PDEF[p].rels||[]).find(r=>r!=='enslaved'&&r!=='freed'&&r!=='spouse')||'friend';
  age=clamp(Math.round(+age||(PDEF[p]&&PDEF[p].age)||30),ageFloor(p),Math.min(85,ageCeil(p)));
  const inter=r0=>{const r=relRange(r0,L),o=[];persRanges(p).forEach(x=>{const lo=Math.max(r[0],x[0]),hi=Math.min(r[1],x[1]);if(lo<=hi)o.push([lo,hi]);});return o;};
@@ -1047,7 +1046,7 @@ function newGame(pro,names,month,lg,cfg,opts){
  let hasSp=false;const usedK={};
  slots.forEach((cf,i)=>{
   let p=PDEF[cf.p]?cf.p:(defs[i]||'hand');let c=PDEF[p]||PDEF.hand;
-  let rel=cf.rel&&REL[cf.rel]&&ARCH_REL[p].indexOf(cf.rel)>=0?cf.rel:c.rel;
+  let rel=cf.rel&&REL[cf.rel]&&(cf.rel==='other'||ARCH_REL[p].indexOf(cf.rel)>=0)?cf.rel:c.rel;
   if(rel==='spouse'){if(hasSp)rel=c.rel==='spouse'?'friend':c.rel;}
   let g=cf.g==='m'||cf.g==='f'?cf.g:(rel==='spouse'?sg:(p==='spouse'&&!cfg?sg:c.g));
   if(rel==='spouse')g=sg;
@@ -1068,8 +1067,10 @@ function newGame(pro,names,month,lg,cfg,opts){
   if(k===p)delete m.arch;
   if(rel==='friend'||rel==='stranger'||rel==='hired')m.tr=Math.min(m.tr,52);
   if(rel==='child'||rel==='spouse'||rel==='sibling'||rel==='parent'||rel==='nibling'||rel==='grandparent')m.tr=Math.max(m.tr,55);
-  if(rel==='enslaved')m.tr=Math.min(m.tr,22);
-  if(rel==='freed')m.tr=Math.max(m.tr,48);
+  if(rel==='enslaved'||cf.enslaved){m.enslaved=true;m.tr=Math.min(m.tr,22);if(cf.noIrons)m.noIrons=true;}
+  if(rel==='freed'){m.freed=true;m.enslaved=false;m.tr=Math.max(m.tr,48);}
+  if(rel==='other')m.relOther=String(cf.relOther||cf.relLabel||'').trim();
+  m.joinedDay=0;
   if(!m.look)m.look=defaultLook(m);
   members.push(m);
  });
@@ -1371,6 +1372,7 @@ function advanceDay(move){
   if(G.thirst>0&&G.route==='cutoff'&&G.miles<590)op+=.04;
   if(G.oxen>0&&!isInf('oxen')&&chance(op)){G.oxen--;log('An ox collapsed and died in its traces.');Q.push(()=>evOxDeath());}
  }
+ if(typeof hookDailyCare==='function')hookDailyCare();
  // --- trust-based crises
  checkCrises();
  if(typeof tickCustody==='function')tickCustody(move);
@@ -1437,6 +1439,309 @@ function pickConfrontation(m){
  const order=['killedMember','abandonedMember','cannibal','leftSick','robbed','refusedStrangers','noBurial','turnedInHand','abandoned','brokePromise'];
  for(const k of order){if(f[k]&&!m.conf[k])return k;}
  return null;
+}
+/* ================= LIFE: treatment, grievances, names, status, history back ================= */
+
+/* Period-accurate given names of the 1840s trail country (Anglo, German, Irish, Spanish). */
+const NAMES_M=['Josiah','Levi','Amos','Caleb','Hiram','Ephraim','Ira','Asa','Otis','Virgil','Horace','Luther','Milton','Oscar','Rufus','Chester','Newton','Porter','Roscoe','Abe','Diego','Manuel','Rafael','Miguel','Antonio','Francisco','Pablo','Vicente','Esteban','Lorenzo','Santiago','Jed','Nathan','Isaac','Samuel','Jacob','Benjamin','Elijah','Daniel','Andrew','Thomas','William','James','John','Charles','Henry','George','Edward','Joseph','Peter','Patrick','Owen','Sean','Colin','Hugh','Wallace','Clyde','Earl','Floyd','Wade','Jonas','Gideon','Edmund','Lyle','Orrin','Curtis','Reuben','Seth','Enos','Phineas','Cyrus'];
+const NAMES_F=['Martha','Sarah','Rebecca','Abigail','Lydia','Miriam','Esther','Ruth','Naomi','Prudence','Charity','Grace','Clara','Ida','Mabel','Ada','Alma','Inez','Rosa','Maria','Elena','Dolores','Luisa','Catalina','Sofia','Ramona','Josefa','Carmen','Teresa','Ann','Jane','Mary','Elizabeth','Margaret','Harriet','Frances','Josephine','Pearl','Ruby','Violet','Ivy','Hazel','Olive','Stella','Minnie','Sadie','Bess','Cora','Hester','Tilda','Mercy','Eliza','Verna','Dinah','Nettie','Opal','Odessa','Winifred','Beatrice','Hannah','Nellie','Eva','Nora','Irene','Lillian','Edith','Alice','Emma','Helen','Florence','Bertha','Maud','Etta','Loretta','Consuelo'];
+function periodName(g,taken){
+ const pool=g==='f'?NAMES_F:NAMES_M;
+ const t=(taken||[]).map(x=>String(x).toLowerCase());
+ const open=pool.filter(n=>t.indexOf(n.toLowerCase())<0);
+ if(open.length)return open[Math.floor(Math.random()*open.length)];
+ return (typeof defName==='function'?defName('hand',g,taken):(g==='f'?'Mary':'John'));
+}
+function fillRandomPartyNames(setup){
+ setup=setup||(typeof SETUP!=='undefined'?SETUP:null);
+ if(!setup)return;
+ const taken=[];
+ if(!setup.lname){setup.lname=periodName(setup.lg||'m',taken);taken.push(setup.lname);}
+ else taken.push(setup.lname);
+ (setup.slots||[]).forEach(sl=>{
+  if(!sl.nm){sl.nm=periodName(sl.g,taken);}
+  taken.push(sl.nm);
+ });
+}
+
+/* Relationship: Other with a typed label. */
+if(typeof REL==='object'){REL.other={m:'Companion',f:'Companion',x:'companion'};}
+if(typeof CLOSE==='object')CLOSE.other=.3;
+function relCustomLabel(m){
+ const t=m&&String(m.relOther||m.relLabel||'').trim();
+ return t||'Companion';
+}
+function displayRel(m){
+ if(!m)return '';
+ if(m.k==='leader')return 'Leader';
+ if(typeof isCaptive==='function'&&isCaptive(m)&&relOf(m)!=='other')return (typeof roleName==='function'?roleName(m):'Captive');
+ if(relOf(m)==='other')return relCustomLabel(m);
+ const base=typeof roleName==='function'?roleName(m):'';
+ return base;
+}
+
+/* Enslaved is a status, separate from family relationship. */
+function isEnslaved(m){
+ if(!m||m.k==='leader'||m.freed||relOf(m)==='freed')return false;
+ if(m.enslaved)return true;
+ if(relOf(m)==='enslaved')return true;
+ return false;
+}
+
+/* Treatment log: recency-weighted kindness and harm. */
+function noteTreat(m,kind,w){
+ if(!m||m.k==='leader')return;
+ if(!m.treat)m.treat=[];
+ const day=(G&&G.day)||0;
+ w=(w==null?({praise:3,comfort:2,gift:5,fed:6,healed:8,rescued:12,appreciated:4,struck:-10,shackled:-8,insult:-5,threat:-6,cutRation:-6,freed:8}[kind]||3):w);
+ m.treat.push({d:day,k:kind,w:w});
+ if(m.treat.length>40)m.treat=m.treat.slice(-40);
+ if(w>0){m.lastKind=day;m.lastKindK=kind;}
+ if(w<0){m.lastHarm=day;m.lastHarmK=kind;}
+}
+function treatScore(m){
+ if(!m||!m.treat||!m.treat.length)return 0;
+ const day=(G&&G.day)||0;
+ let s=0;
+ m.treat.forEach(e=>{
+  const age=Math.max(0,day-(e.d||0));
+  s+=(e.w||0)*Math.pow(.5,age/5);
+ });
+ return s;
+}
+function isGrateful(m){
+ if(!m||m.k==='leader')return false;
+ const s=treatScore(m);
+ const recentHarm=m.lastHarm!=null&&((G&&G.day)||0)-m.lastHarm<=2&&(m.lastHarmK==='struck'||m.lastHarmK==='shackled'||m.lastHarmK==='threat');
+ if(recentHarm)return false;
+ return s>=8||(s>=4&&(m.tr||0)>=55);
+}
+function wouldStay(m){
+ if(!m||m.st!=='ok')return false;
+ if((m.struck||0)>=2&&treatScore(m)<10)return false;
+ return treatScore(m)>=6||((m.tr||0)>=50&&treatScore(m)>=2);
+}
+
+/* Personal grievances: only the affected person carries them. */
+const CONF_PERSONAL={struckMember:1,insulted:1,threatened:1,cutRations:1};
+const CONF_SOFT={captiveTaken:1,insulted:1,cutRations:1,refusedStrangers:1};
+function noteGrievance(m,topic,victim){
+ if(!m||m.k==='leader'||m.st!=='ok')return;
+ if(!m.griev)m.griev=[];
+ const day=(G&&G.day)||0;
+ if(m.griev.some(g=>g.k===topic&&!g.done))return;
+ m.griev.push({k:topic,d:day,v:victim?{name:victim.name,g:gOf(victim)}:null});
+}
+function markGrievanceDone(m,topic){
+ if(!m||!m.griev)return;
+ m.griev.forEach(g=>{if(g.k===topic)g.done=true;});
+}
+function isConfrontTarget(m,topic){
+ if(!m)return false;
+ const v=G&&G.lastVictim;
+ if(topic==='struckMember')return !!(m.struck||(v&&(v.kind==='struck'||v.kind==='strike')&&v.name===m.name));
+ if(topic==='insulted')return !!(m.lastHarmK==='insult'||(v&&v.kind==='insult'&&v.name===m.name)||(m.griev||[]).some(g=>g.k==='insulted'&&!g.done));
+ if(topic==='threatened')return !!(m.lastHarmK==='threat'||(v&&v.kind==='threat'&&v.name===m.name)||(m.griev||[]).some(g=>g.k==='threatened'&&!g.done));
+ if(topic==='cutRations')return !!(m.cutRation&&m.cutKnown);
+ return (m.griev||[]).some(g=>g.k===topic&&!g.done);
+}
+function wasPresentFor(m,topic){
+ if(!m||m.k==='leader')return false;
+ if(typeof isCaptive==='function'&&isCaptive(m)&&topic!=='captiveTaken')return false;
+ if(m.joinedDay!=null){
+  const fd=(G&&G.flagDay&&G.flagDay[topic])||0;
+  if(fd&&m.joinedDay>fd)return false;
+ }
+ return true;
+}
+function topicAppliesTo(m,topic){
+ if(!m||m.st!=='ok'||m.k==='leader')return false;
+ if(typeof confrontationLive==='function'&&!confrontationLive(topic)&&!(m.griev||[]).some(g=>g.k===topic&&!g.done))return false;
+ if(CONF_PERSONAL[topic])return isConfrontTarget(m,topic);
+ if(topic==='captiveTaken'){
+  if(typeof isCaptive==='function'&&isCaptive(m))return !isGrateful(m);
+  return wasPresentFor(m,topic)&&!isGrateful(m);
+ }
+ if(isGrateful(m)&&CONF_SOFT[topic])return false;
+ return wasPresentFor(m,topic);
+}
+
+function maybeJoinParty(m,rel){
+ if(!m||!G)return false;
+ if(typeof maxParty==='function'&&typeof crew==='function'&&crew().length>=maxParty(!!G.god))return false;
+ m.shackled=false;m.boundHow=null;m.enslaved=false;m.freed=true;
+ m.rel=rel||(m.rel&&m.rel!=='enslaved'&&m.rel!=='captive'?m.rel:'stranger');
+ if(m.rel==='enslaved'||m.rel==='captive')m.rel='stranger';
+ m.st='ok';
+ if(typeof isCaptive==='function'&&isCaptive(m)&&G.captives){
+  const i=G.captives.indexOf(m);
+  if(i>=0){
+   G.captives.splice(i,1);
+   if(typeof godUniqueKey==='function')m.k=godUniqueKey(m.k&&String(m.k).indexOf('cap_')===0?'x':(m.k||'x'));
+   else m.k='x'+(G.members||[]).length;
+   if(!G.members)G.members=[];
+   if(G.members.indexOf(m)<0)G.members.push(m);
+  }
+ }
+ return true;
+}
+
+function offerStayHtml(m,kind){
+ const like=treatScore(m)>=10||(m.tr||0)>=62;
+ const line=like
+  ?`<p class="q">"${esc(m.name==m.name?m.name:'They')}." ${nm(m)} looks at the road, then at you. "I would rather stay, if you will have me. You have not been unkind, and I have nowhere better."</p>`
+  :`<p class="q">${nm(m)} stands in the open a moment. "I can go. Or I can stay and work, same as anyone. I'd stay, if you'll have it."</p>`;
+ // first-person, no self third-person:
+ return `<div>${typeof portTag==='function'?portTag(m,'big'):''}<p>You take the bindings off ${nm(m)} and say that ${he(m)} is free to go.</p><p class="q">"${like?'I would rather stay, if you will have me. You have not been unkind, and I have nowhere better.':'I can go. Or I can stay and work, same as anyone. I would stay, if you will have it.'}"</p></div><div class="cl"></div>`;
+}
+
+function apologyLine(m,topic,want){
+ const kid=typeof isKid==='function'?isKid(m):(ageNum(m)<18||ak(m)==='child'||ak(m)==='littlegirl'||ak(m)==='littleboy'||ak(m)==='orphan');
+ const p=ak(m);
+ const name=esc(m.name);
+ if(kid){
+  const kids=[
+   `${nm(m)} rubs ${pos(m)} sleeve across ${pos(m)} face. "Okay. I just... I wanted you to say it. I don't like it when you're like that."`,
+   `${nm(m)} nods, small. "I was scared. I'm a little less scared now. Don't do it again, all right?"`,
+   `${nm(m)} looks at your boots. "Grown-ups are supposed to say sorry. Ma said that. I think I believe you."`,
+   `${nm(m)} sniffs. "I still wish it didn't happen. But thank you for saying it. I needed that."`
+  ];
+  if(topic==='struckMember')return `${nm(m)} holds very still, then nods. "It hurt. I don't want you to hit me. I'm glad you said you were sorry."`;
+  if(topic==='abandonedMember'||topic==='leftSick')return `${nm(m)} whispers, "Are they really gone? I don't like that. But thank you for saying you were wrong."`;
+  return kids[Math.abs((m.name||'').length+((G&&G.day)||0))%kids.length];
+ }
+ if(p==='brawler'||p==='zealot'||want==='revenge'){
+  return `${nm(m)} studies you, unconvinced. "Sorry is a small word for it. I'll take it. I will also remember the thing you did."`;
+ }
+ if(p==='schemer'||p==='gambler'||p==='aristocrat'||want==='compensation'){
+  return `${nm(m)} tilts ${pos(m)} head. "An apology is a start. It does not settle the account. But I heard you."`;
+ }
+ if(p==='whiner'||p==='coward'||want==='leave'){
+  return `${nm(m)} lets out a thin breath. "I was ready to go. Maybe I won't. Don't make me sorry I stayed."`;
+ }
+ if(p==='devout'||p==='healer'||p==='spouse'){
+  return `${nm(m)} closes ${pos(m)} eyes a moment. "I needed to hear it from you, not from the road. Thank you. Don't forget what you just admitted."`;
+ }
+ if(p==='elder'||p==='hand'||p==='scout'){
+  return `${nm(m)} nods once. "That's the right shape of it. We can go on. We will not pretend it was nothing."`;
+ }
+ if(p==='sunny'||p==='prankster'||p==='dreamer'){
+  return `${nm(m)} tries for a smile and almost makes it. "All right. I didn't like that. I'm glad you said so. Let's be better tomorrow."`;
+ }
+ if(p==='child'||p==='littlegirl'||p==='littleboy'){
+  return `${nm(m)} nods, small. "Okay. I just wanted you to say it."`;
+ }
+ const gen=[
+  `${nm(m)} is quiet, then: "I needed to hear you say it. It does not undo what happened. It does mean I can look at you again."`,
+  `${nm(m)} looks at you steadily. "Thank you. I will hold you to being the person who can say that."`,
+  `${nm(m)} lets the words sit. "All right. I heard you. Don't make me ask for this twice."`,
+  `${nm(m)} breathes out. "That cost you something. I can tell. I'll take it as honestly meant."`
+ ];
+ return gen[Math.abs((name||'').length+((G&&G.day)||0)+(topic||'').length)%gen.length];
+}
+
+function gratitudeLine(m){
+ const kid=typeof isKid==='function'?isKid(m):(ageNum(m)<18);
+ if(kid)return `<p>${nm(m)} stands a little closer than usual. "You helped me," ${he(m)} says. "I was scared, and then I wasn't as much. Thank you."</p>`;
+ const s=treatScore(m);
+ if(s>=12)return `<p>${nm(m)} finds you away from the others. "You pulled me through," ${he(m)} says. "I have not forgotten the food, or the care. I know what it is to be left. You did not leave me."</p>`;
+ return `<p>${nm(m)} meets your eye and nods, once. "You've been decent to me," ${he(m)} says. "That is rarer than it ought to be. I wanted you to know I noticed."</p>`;
+}
+
+/* History API: hardware / gesture back goes to the previous game screen. */
+const NAV={popping:false,armed:false,title:false,quit:false};
+function isTitleScreen(){
+ return !!(UI&&UI.title&&String(UI.title).replace(/<[^>]+>/g,'')==='Santa Fe Way'&&(!G||!G.started));
+}
+function histInit(){
+ if(typeof window==='undefined'||!window.history||NAV.armed)return;
+ NAV.armed=true;
+ try{
+  history.replaceState({sfw:'root'},'',location.href);
+  history.pushState({sfw:'title'},'',location.href);
+ }catch(e){}
+ window.addEventListener('popstate',histOnPop);
+}
+function histAfterShow(o){
+ if(typeof window==='undefined'||!window.history)return;
+ if(o&&o.hist==='none')return;
+ if(NAV.popping)return;
+ const title=o&&o.title?String(o.title):'';
+ const mode=(G&&G.mode)||'';
+ const same=NAV.lastTitle===title&&NAV.lastMode===mode&&o&&o.hist!=='push';
+ NAV.lastTitle=title;NAV.lastMode=mode;NAV.title=isTitleScreen();
+ try{
+  if(same||(o&&o.hist==='replace'))history.replaceState({sfw:'screen',title:title,mode:mode},'',location.href);
+  else history.pushState({sfw:'screen',title:title,mode:mode},'',location.href);
+ }catch(e){}
+}
+function histConfirmQuit(){
+ NAV.quit=true;
+ const stay=()=>{NAV.quit=false;try{history.pushState({sfw:'title'},'',location.href);}catch(e){}showTitle();};
+ const leave=()=>{
+  try{history.replaceState({sfw:'root'},'',location.href);history.back();}catch(e){}
+ };
+ show({title:'Leave the Trail?',art:'title',hist:'none',html:'<p>The back gesture will leave Santa Fe Way and close this screen. Are you sure?</p>',opts:[
+  {t:'Stay',f:stay},
+  {t:'Leave Santa Fe Way',cls:'red',f:leave}
+ ],esc:0,def:0});
+}
+function histOnPop(e){
+ if(NAV.quit){NAV.quit=false;return;}
+ if(isTitleScreen()||!G||!G.started){
+  histConfirmQuit();
+  return;
+ }
+ NAV.popping=true;
+ try{
+  const esc=UI&&UI.esc;
+  if(esc!=null&&UI.opts&&UI.opts[esc]&&UI.opts[esc].f)UI.opts[esc].f();
+  else if(G&&G.started&&typeof menu==='function'&&G.mode!=='hunt')menu();
+  else if(typeof showTitle==='function')showTitle();
+ }finally{
+  NAV.popping=false;
+  try{history.pushState({sfw:'screen',title:(UI&&UI.title)||'',mode:(G&&G.mode)||''},'',location.href);}catch(err){}
+ }
+}
+
+function guardLeader(m){
+ return !!(m&&m.k==='leader');
+}
+function canTalkTo(m){return !!(m&&m.k!=='leader'&&m.st==='ok');}
+
+/* Hook helpers used by patched call sites. */
+function hookSpeechTreat(m,intent){
+ if(!m||m.k==='leader')return;
+ if(intent==='praise'||intent==='comfort')noteTreat(m,intent);
+ if(intent==='apology')noteTreat(m,'appreciated',2);
+ if(intent==='insult'){noteTreat(m,'insult');noteGrievance(m,'insulted',m);if(typeof noteVictim==='function')noteVictim(m,'insult');}
+ if(intent==='threat'){noteTreat(m,'threat');noteGrievance(m,'threatened',m);if(typeof noteVictim==='function')noteVictim(m,'threat');}
+}
+function hookDailyCare(){
+ if(!G)return;
+ const hungry=!!((G.starve||0)>=1||(G.food||0)<=8);
+ const all=[].concat(typeof npcs==='function'?npcs():[],typeof livingCaptives==='function'?livingCaptives():[]);
+ all.forEach(m=>{
+  if(!m||m.st!=='ok')return;
+  if(m.cutRation)return;
+  if((G.food||0)<=0)return;
+  if(hungry||(m.hp||100)<55||(typeof isCaptive==='function'&&isCaptive(m)))noteTreat(m,'fed',hungry||(m.hp||100)<55?6:2);
+ });
+}
+
+function setEnslavedStatus(m,on,withIrons){
+ if(!m||m.k==='leader')return false;
+ if(typeof isMinor==='function'?isMinor(m):ageNum(m)<18)return false;
+ if(on){
+  m.enslaved=true;m.freed=false;
+  if(relOf(m)==='freed')m.rel=m._relBefore||'stranger';
+  if(withIrons){m.shackled=true;m.boundHow=m.boundHow||'irons';m.noIrons=false;}
+  else{m.noIrons=true;}
+ }else{
+  m.enslaved=false;m.freed=true;m.shackled=false;m.boundHow=null;m.noIrons=false;
+  if(relOf(m)==='enslaved')m.rel='freed';
+ }
+ return true;
 }
 /* ================= PIXEL PORTRAITS (48x48 grid; twice the original 24) =================
    A member's `look` is {sk,hs,hc,fh,ht,cc,ck,gl,sc,ax,axc}: skin, hair style/colour, facial hair,
@@ -2049,6 +2354,7 @@ function show(o){
  if(UI&&UI.cleanup){try{UI.cleanup();}catch(e){}}
  UI=o;UI.opts=o.opts||[];
  render();
+ if(typeof histAfterShow==='function')histAfterShow(o);
 }
 function render(){
  applyLayout();
@@ -2429,6 +2735,7 @@ function healTreatScreen(m,back){
 
 function giveMed(m,back){
  if(!m||m.st!=='ok'||(G.meds<1&&!isInf('meds')))return back();
+ if(typeof noteTreat==='function'&&m.k!=='leader')noteTreat(m,'healed');
  if(!(m.ail&&AIL[m.ail.t])){
   if((+m.hp||0)>=100)return back();
   if(!isInf('meds'))G.meds--;
@@ -2746,8 +3053,9 @@ const anyFlag=(...a)=>a.some(k=>G.flags[k]);
 function applyFx(fx,m){
  if(!fx)return '';
  const notes=[];
- if(fx.tr)m.tr=clamp(m.tr+fx.tr,0,100);
- if(fx.mo)m.mor=clamp(m.mor+fx.mo,0,100);
+ if(m&&m.k==='leader'){fx=Object.assign({},fx);delete fx.tr;delete fx.mo;}
+ if(fx.tr&&m&&m.k!=='leader')m.tr=clamp(m.tr+fx.tr,0,100);
+ if(fx.mo&&m&&m.k!=='leader')m.mor=clamp(m.mor+fx.mo,0,100);
  if(fx.hp)m.hp=clamp(m.hp+fx.hp,1,100);
  if(fx.kar)G.karma=clamp(G.karma+fx.kar,-100,100);
  if(fx.rep)G.rep=clamp(G.rep+fx.rep,0,100);
@@ -2883,12 +3191,14 @@ function confrontationLive(topic){
  return !!f[topic];
 }
 function confrontationTopic(m){
- if(!m||m.st!=='ok')return null;
+ if(!m||m.st!=='ok'||m.k==='leader')return null;
  if(!m.conf)m.conf={};
  for(let i=0;i<CONF_TOPICS.length;i++){
   const k=CONF_TOPICS[i];
   if(k==='desperateUsed'&&confrontationLive('cannibal')&&!m.conf.cannibal)continue;
-  if(confrontationLive(k)&&!m.conf[k])return k;
+  if(m.conf[k])continue;
+  const applies=typeof topicAppliesTo==='function'?topicAppliesTo(m,k):confrontationLive(k);
+  if(applies)return k;
  }
  return null;
 }
@@ -2930,11 +3240,12 @@ function confCanPay(){
 }
 function evConfront(m,topic,back){
  back=back||next;
- if(!m||m.st!=='ok')return back();
+ if(!m||m.st!=='ok'||m.k==='leader')return back();
  if(!topic)topic=typeof confrontationTopic==='function'?confrontationTopic(m):null;
  if(!topic)return back();
  if(!m.conf)m.conf={};
  m.conf[topic]=true;
+ if(typeof markGrievanceDone==='function')markGrievanceDone(m,topic);
  const pref=(PDEF[ak(m)]&&PDEF[ak(m)].pref)||{};
  const ruth=(pref.ruthless||0)>0;
  const want=confWant(m,topic);
@@ -2975,7 +3286,7 @@ function confOut(m,how,ruth,back,want,topic,pay){
   m.tr=clamp(m.tr+((m.tr>25?hit:Math.max(3,hit-3))),0,100);
   m.mor=clamp(m.mor+(want==='apology'?5:3),0,100);
   G.karma=clamp(G.karma+2,-100,100);
-  t=`${nm(m)} breathes out slowly. "Saying it doesn't fix it. But I needed to hear you say it."`;
+  t=(typeof apologyLine==='function'?apologyLine(m,topic,want):(`${nm(m)} breathes out slowly. "I needed to hear you say it."`));
  }else if(how==='defend'){
   m.tr=clamp(m.tr+(ruth?5:(want==='apology'?-6:-4)),0,100);
   if(!ruth)m.mor=clamp(m.mor-2,0,100);
@@ -3017,6 +3328,7 @@ function confOut(m,how,ruth,back,want,topic,pay){
 function pendingConf(m){return isLoyal(m)?null:pickConfrontation(m);}
 function talkTo(k,page,said,ask){
  G.mode='talk';
+ if(k==='leader')k=null;
  if(!k){
   const list=typeof personRoster==='function'?personRoster({npcs:true}):npcs();
   const o=[{t:'Back',f:menu}];
@@ -3104,6 +3416,7 @@ function speechAct(m,intent){
  const priv=intent==='threat'||intent==='insult'||intent==='accuse'||intent==='order';
  if(intent==='insult'&&typeof setf==='function')setf('insultedMember');
  if(intent==='threat'&&typeof setf==='function')setf('threatenedMember');
+ if(typeof hookSpeechTreat==='function')hookSpeechTreat(m,intent);
  if(priv&&typeof enslavedLike==='function'&&enslavedLike(m)){HARM_T=m;if(G)G._harmKind=intent;}
  const r=speechReply(m,ACT_PHRASE[intent]||intent,intent);enforceLoyal();
  if(priv){HARM_T=null;if(G)G._harmKind=null;}
@@ -3553,6 +3866,7 @@ function giveGift(m,g){
  m.mor=clamp(m.mor+dMo,0,100);
  if(m.k!=='leader')m.tr=clamp(m.tr+dTr,0,100);
  log('You gave '+m.name+' '+g.n.toLowerCase()+'.');
+ if(typeof noteTreat==='function')noteTreat(m,(g.cost&&g.cost.food)||/food|meal|ration|beef|bread/i.test(g.n||g.id||'')?'fed':'gift');
  const thin=f<1?`<p class="dim">The gesture is smaller the second time, and smaller still after that.</p>`:'';
  S('A Gift','camp',`<div>${portTag(m,'big')}<p>You give ${nm(m)} ${esc(g.n.toLowerCase())}.</p>${giftLine(m,g.id,mood)}${thin}</div><div class="cl"></div>`,[cont('Continue',()=>giftMenu(m))]);
 }
@@ -4483,7 +4797,9 @@ function tk(m,s){
 const qq=s=>m=>Q_(tk(m,s));
 /* compact topic builder: Tp(k,id,title,cond,start,[[label,fx,reply,cond?],...],rep,only)
    start/reply: string (quoted speech, wrapped in <p class="q">) or function(m)->html. Prefix a string with '~' for narration. */
-function wrapT(s){return m=>{const v=typeof s==='function'?s(m):s;if(typeof v!=='string')return '';if(v.charAt(0)==='~'){const body=v.slice(1);const i=body.indexOf('<p');return i<0?P_(tk(m,body)):P_(tk(m,body.slice(0,i)))+tk(m,body.slice(i));}if(v.charAt(0)==='<')return tk(m,v);return Q_(tk(m,v));};}
+function looksLikeNarration(v){const s=String(v||'').trim();if(!s)return false;if(s.charAt(0)==='"'||s.charAt(0)==='“'||s.charAt(0)==='~'||s.charAt(0)==='<')return false;if(/^\{n\}/.test(s))return true;if(/\{n\}/.test(s))return true;return false;}
+function narrHtml(m,v){let t=tk(m,v);if(/<p[\s>]/i.test(t))return t.charAt(0)==='<'?t:P_(t);const parts=t.split(/("[^"]*"|“[^”]*”)/);return parts.map(p=>{if(!p)return '';if(p.charAt(0)==='"'||p.charAt(0)==='“')return Q_(p);const s=p.trim();return s?P_(s):'';}).join('');}
+function wrapT(s){return m=>{const v=typeof s==='function'?s(m):s;if(typeof v!=='string')return '';if(v.charAt(0)==='~'){const body=v.slice(1);const i=body.indexOf('<p');return i<0?P_(tk(m,body)):P_(tk(m,body.slice(0,i)))+tk(m,body.slice(i));}if(v.charAt(0)==='<')return tk(m,v);if(looksLikeNarration(v))return narrHtml(m,v);return Q_(tk(m,v));};}
 function Tp(k,id,title,cond,start,opts,rep,only){
  const nodes={start:{t:wrapT(start),o:opts.map((x,i)=>[x[0],x[1]||{},'r'+i,x[3]])}};
  opts.forEach((x,i)=>{const r=x[2];nodes['r'+i]=(r&&typeof r==='object'&&!Array.isArray(r)&&r.t!==undefined&&typeof r.t!=='string'&&typeof r.t!=='function')?r:{t:wrapT(r)};
@@ -7521,13 +7837,23 @@ function bondReactHtml(kind){
 function grantFreedom(m,after){
  after=after||(()=>memberMenu(m));
  if(!m||!wantsFreedom(m))return after();
- m.rel='freed';m.freed=true;m.tr=clamp(m.tr+40,0,100);m.mor=clamp(m.mor+25,0,100);m.fear=clamp((m.fear||0)-15,0,100);
- m.shackled=false;m.boundHow=null;
+ const stay=typeof wouldStay==='function'?wouldStay(m):((m.tr||0)>=45);
+ m.enslaved=false;m.freed=true;m.shackled=false;m.boundHow=null;m.noIrons=false;
+ if(relOf(m)==='enslaved')m.rel='freed';
+ else if(!m.rel||m.rel==='captive')m.rel='freed';
+ m.tr=clamp(m.tr+40,0,100);m.mor=clamp(m.mor+25,0,100);m.fear=clamp((m.fear||0)-15,0,100);
  G.karma=clamp(G.karma+18,-100,100);G.rep=clamp(G.rep+8,0,100);
  setf('grantedFreedom');incf('freedN');
- log(`You granted ${m.name} freedom. ${m.name} is your ${roleName(m)}.`);
- const wit=bondReactHtml('free');
- S('A Paper, and a Word','camp',`<div>${portTag(m,'big')}<p>You say it plainly, in front of the others, so it cannot be taken back later: ${nm(m)} is free. Not a debt. Not a tool. A person on this wagon by ${pos(m)} own consent, if ${he(m)} stays.</p><p class="q">${nm(m)} is quiet a long moment. "I'll have that in the open," ${he(m)} says. "Not in a whisper, and not as a favor you can unmake in the morning. You've said it. I'll hold you to the size of it."</p>${wit}<p class="dim">${roleName(m)}. The name is ordinary. The change is not.</p></div><div class="cl"></div>`,[cont('Continue',after)]);
+ if(stay){
+  if(typeof maybeJoinParty==='function')maybeJoinParty(m,m.rel||'freed');
+  log(`You granted ${m.name} freedom. ${m.name} asked to stay, and joined the party.`);
+  const wit=bondReactHtml('free');
+  S('A Paper, and a Word','camp',`<div>${portTag(m,'big')}<p>You say it plainly, in front of the others: ${nm(m)} is free. ${He_(m)} looks at the road, and then at the wagon.</p><p class="q">"I'll stay, if you'll have me. Not as a debt. As a person who chose this road."</p>${wit}<p class="dim">${esc(roleName(m))}. They stand with the party now.</p></div><div class="cl"></div>`,[cont('Continue',after)]);
+  return;
+ }
+ m.st='gone';m.gone={place:typeof placeName==='function'?placeName():'',how:'freed and left'};
+ log(`You granted ${m.name} freedom. ${m.name} took the road.`);
+ S('The Road Is Theirs','camp',`<div>${portTag(m,'big')}<p>You say ${nm(m)} is free. ${He_(m)} nods, takes what little is ${pos(m)}, and turns to the road. There is no asking to stay. The treatment of the last days has already answered that.</p></div><div class="cl"></div>`,[cont('Continue',typeof partyScreen==='function'?partyScreen:after)]);
 }
 function refuseFreedom(m,after){
  after=after||(()=>memberMenu(m));
@@ -7641,6 +7967,20 @@ function questionCaptive(c){
  S('A Question','camp',`<p>${esc(c.name)} looks at the irons, and then at you, and decides how much truth is worth today.</p><p class="q">"${esc(tip)}"</p>`,[cont('Continue',()=>captiveMenu(c))]);
 }
 function releaseCaptive(c){
+ if(typeof wouldStay==='function'&&wouldStay(c)){
+  const join=()=>{
+   if(typeof maybeJoinParty==='function')maybeJoinParty(c,'stranger');
+   else{c.st='joined';c.shackled=false;c.rel='stranger';c.enslaved=false;c.freed=true;}
+   log(c.name+' was released and asked to stay; they joined the party.');
+   S('A Place on the Wagon','camp',`<div>${typeof portTag==='function'?portTag(c,'big'):''}<p>You take the irons off ${nm(c)}. ${He_(c)} does not turn to the road.</p><p class="q">"I would rather stay, if you will have me. You have not been unkind."</p><p>There is a place on the wagon. ${nm(c)} takes it, and is no longer a captive.</p></div><div class="cl"></div>`,[cont('Continue',()=>typeof memberMenu==='function'?memberMenu(c):custodyList())]);
+  };
+  const go=()=>{c.st='released';c.shackled=false;log('You released captive '+c.name+'.');S('Turned Loose','camp',`<p>You take the irons off ${esc(c.name)} and point them at the road. They are a speck, then not even that.</p>`,[cont('Continue',custodyList)]);};
+  S('A Choice','camp', (typeof offerStayHtml==='function'?offerStayHtml(c,'captive'):`<p>${nm(c)} is free to go, and asks to stay.</p>`),[
+   {t:`Let ${esc(c.name)} stay and join the party`,f:join},
+   {t:'Send them on their way',f:go}
+  ]);
+  return;
+ }
  c.st='released';log(`You released captive ${c.name}.`);
  S('Turned Loose','camp',`<p>You take the irons off ${esc(c.name)} and point them at the road. They do not thank you. They do not have to. They are a speck, then not even that.</p>`,[cont('Continue',custodyList)]);
 }
@@ -8360,13 +8700,16 @@ function applyStrike(m,opt){
  log(`You struck ${m.name}.`);
  noteVictim(m,'struck');
  if(typeof setf==='function')setf('struckMember');
+ if(typeof noteTreat==='function')noteTreat(m,'struck');
+ if(typeof noteGrievance==='function')noteGrievance(m,'struckMember',m);
  const wit=[];
  npcs().forEach(x=>{
-  if(x===m||x.st!=='ok')return;
+  if(x===m||x.st!=='ok'||x.k==='leader')return;
   if(enslavedLike(m)&&enslavedLike(x))return;
   if(skipBondWitness(m)&&!enslavedLike(x))return;
-  x.mor=clamp(x.mor-4,0,100);
-  if(!isLoyal(x))x.tr=clamp(x.tr-3,0,100);
+  const close=(typeof bondOf==='function'?bondOf(m,x):0)>=.7;
+  x.mor=clamp(x.mor-(close?4:2),0,100);
+  if(!close)return;
   const w={
    brawler:`${nm(x)}'s hands close and do not swing. "That's enough," ${he(x)} says.`,
    devout:`${nm(x)} looks away and says a short, hard word that might be a prayer.`,
@@ -8425,6 +8768,13 @@ function shackleOpt(m){
 }
 function pbShackle(m){
  if(!canSellOrLabor(m))return memberMenu(m);
+ if(!(typeof isEnslaved==='function'?isEnslaved(m):relOf(m)==='enslaved')&&!(typeof isCaptive==='function'&&isCaptive(m))){
+  const ironOpts=[];
+  ironOpts.push({t:hasIrons()?`Enslave ${esc(m.name)} and put ${him(m)} in irons`:`Enslave ${esc(m.name)} and bind ${him(m)} with rope`,cls:'red',f:()=>{if(!hasIrons())applyShackle(m,'rope');else applyShackle(m,'irons');}});
+  ironOpts.push({t:`Enslave ${esc(m.name)} without irons`,cls:'red',f:()=>{if(typeof setEnslavedStatus==='function')setEnslavedStatus(m,true,false);m.tr=clamp(m.tr-8,0,100);m.mor=clamp(m.mor-6,0,100);if(typeof noteTreat==='function')noteTreat(m,'shackled',-5);log('You enslaved '+m.name+' without irons.');S('Enslaved','dark',`<div>${typeof portTag==='function'?portTag(m,'big'):''}<p>You say it plainly: ${nm(m)} is no longer free with this party. There are no irons. The others hear it all the same.</p></div><div class="cl"></div>`,[cont('Continue',()=>memberMenu(m))]);}});
+  ironOpts.push({t:'Back',f:()=>memberMenu(m)});
+  return S('A Hard Line','dark',`<div>${typeof portTag==='function'?portTag(m,'big'):''}<p>To shackle ${nm(m)} is to take ${him(m)} out of the party and hold ${him(m)} as enslaved. ${He_(m)} would no longer stand in the party list. You may also enslave ${him(m)} without irons, if you mean the status and not the binding.</p><p class="dim">No one under eighteen can be enslaved or shackled.</p></div><div class="cl"></div>`,ironOpts);
+ }
  if(!hasIrons()){
   return S('No Irons','camp',`<p>You have no shackles. They can be bought cheaply at a store or a fort, or from a peddler on the road, for $8 a set.</p><p class="dim">A length of rope will hold someone, after a fashion. It is not iron, and they may slip it.</p>`,[
    {t:`Improvise with a length of rope (they may slip free)`,cls:'red',f:()=>applyShackle(m,'rope')},
@@ -8445,14 +8795,17 @@ function applyShackle(m,how){
  if(typeof stopEscapePlots==='function')stopEscapePlots(m);
  log(how==='rope'?`You bound ${m.name} with rope.`:`You put ${m.name} in irons.`);
  noteVictim(m,'shackled');
- const wit=npcs().filter(x=>x!==m&&x.st==='ok'&&!(enslavedLike(m)&&enslavedLike(x))&&!(skipBondWitness(m)&&!enslavedLike(x))).slice(0,2).map(x=>{
-  x.mor=clamp(x.mor-5,0,100);if(!isLoyal(x))x.tr=clamp(x.tr-4,0,100);
+ if(typeof noteTreat==='function')noteTreat(m,'shackled');
+ npcs().forEach(x=>{if(x===m||x.st!=='ok'||x.k==='leader')return;if(enslavedLike(m)&&enslavedLike(x))return;if(skipBondWitness(m)&&!enslavedLike(x))return;const close=(typeof bondOf==='function'?bondOf(m,x):0)>=.7;x.mor=clamp(x.mor-(close?5:3),0,100);});
+ const wit=npcs().filter(x=>x!==m&&x.st==='ok'&&x.k!=='leader'&&!(enslavedLike(m)&&enslavedLike(x))&&!(skipBondWitness(m)&&!enslavedLike(x))).slice(0,2).map(x=>{
+  void x;
   return `<p class="q">${nm(x)} looks at the ${how==='rope'?'rope':'irons'}, and then at you, and finds nothing kind to say.</p>`;
  }).join('')+(typeof bondWitnessReact==='function'?bondWitnessReact(m,'shackle'):'');
  HARM_T=null;G._harmKind=null;
  const body=how==='rope'
   ?`<p>You bind ${nm(m)} with rope. It is a quieter thing than iron, and a weaker one. Everyone still sees it. ${nm(m)} may slip the knots, if ${he(m)} is patient, and lucky.</p>`
   :`<p>You put the irons on ${nm(m)}. It is a practical sound, and a small one, and everyone hears it. ${nm(m)} will not run. That is the point, and also the whole of the shame.</p>`;
+ if(!(typeof isEnslaved==='function'?isEnslaved(m):relOf(m)==='enslaved')&&!(typeof isCaptive==='function'&&isCaptive(m))){if(typeof setEnslavedStatus==='function')setEnslavedStatus(m,true,true);}
  S(how==='rope'?'Rope':'Irons','dark',`<div>${portTag(m,'big')}${body}${wit}<p class="dim">The party will travel a little slower for it. Trust will not.</p></div><div class="cl"></div>`,[cont('Continue',()=>memberMenu(m))]);
 }
 function pbUnshackle(m){
@@ -8963,10 +9316,11 @@ function memberMenu(m,opt){
  if(m.ail&&typeof isWoundT==='function'&&isWoundT(m.ail.t))o.push({t:`Tend ${esc(m.name)}'s wound…`,f:()=>woundTreatScene(m)});
   if(m.detained)o.push({t:`Release ${esc(m.name)} from detention`,f:()=>releaseDetain(m)});
  if(typeof wantsFreedom==='function'&&wantsFreedom(m))o.push({t:`Offer ${esc(m.name)} freedom`,f:()=>grantFreedom(m)});
+ if(m.k!=='leader'&&!cap&&!(typeof isEnslaved==='function'?isEnslaved(m):relOf(m)==='enslaved')&&(typeof isMinor==='function'? !isMinor(m):ageNum(m)>=18))o.push({t:`Enslave ${esc(m.name)}…`,cls:'red',f:()=>typeof pbShackle==='function'?pbShackle(m):punishmentMenu(m)});
  o.push({t:'Punishment',cls:'red',f:()=>punishmentMenu(m)});
  personNavOpts(nav).forEach(x=>o.push(x));
  o.push({t:'Back',f:opt.back||partyScreen});
- show({title:personLabelHtml(m),art:'camp',noPorts:true,scrollTop:false,html:personHeadHtml(m,nav)+`<div>${portTag(m,'big')}<p>Health: <b>${hpWord(m.hp)}</b>${m.ail?` (${esc(typeof ailName==='function'?ailName(m):AIL[m.ail.t].n)})`:''}${m.amp?` · ${esc(ampMark(m))}`:''}. Mood: <b>${moodWord(m)}</b>. Trust in you: <b>${tl}</b>.</p><p class="dim">${ageNum(m)} years old (${AGES[ageGroup(ageNum(m))].n.toLowerCase()}). ${esc((PDEF[ak(m)]&&PDEF[ak(m)].blurb)||'')}${isLoyal(m)?' <b>Entirely loyal.</b>':''}${m.shackled?' <b>'+(m.boundHow==='rope'?'Bound with rope (may slip).':'In irons.')+'</b>':''}${m.detained?' <b>Detained.</b>':''}${relOf(m)==='enslaved'?' <span class="dim">Enslaved.</span>':''}${relOf(m)==='freed'?' <span class="dim">Freed.</span>':''}${cap?' <span class="dim">Captive'+(m.kind?' ('+esc(m.kind)+')':'')+'.</span>':''}${isAfraid(m)||(m.submiss||0)>=18?' <span class="dim">Watchful.</span>':''}</p>${(typeof treatHint==='function'&&treatHint(m))?'<p class="dim">'+esc(treatHint(m))+'</p>':''}</div><div class="cl"></div>`,opts:o,esc:o.length-1,bind:()=>bindPersonNav(nav)});
+ show({title:personLabelHtml(m),art:'camp',noPorts:true,scrollTop:false,html:personHeadHtml(m,nav)+`<div>${portTag(m,'big')}<p>Health: <b>${hpWord(m.hp)}</b>${m.ail?` (${esc(typeof ailName==='function'?ailName(m):AIL[m.ail.t].n)})`:''}${m.amp?` · ${esc(ampMark(m))}`:''}. Mood: <b>${moodWord(m)}</b>. Trust in you: <b>${tl}</b>.</p><p class="dim">${ageNum(m)} years old (${AGES[ageGroup(ageNum(m))].n.toLowerCase()}). ${esc((PDEF[ak(m)]&&PDEF[ak(m)].blurb)||'')}${isLoyal(m)?' <b>Entirely loyal.</b>':''}${m.shackled?' <b>'+(m.boundHow==='rope'?'Bound with rope (may slip).':'In irons.')+'</b>':''}${m.detained?' <b>Detained.</b>':''}${(typeof isEnslaved==='function'?isEnslaved(m):relOf(m)==='enslaved')?' <span class="dim">Enslaved'+(m.shackled?'':' (unshackled)')+'.</span>':''}${relOf(m)==='freed'||m.freed?' <span class="dim">Freed.</span>':''}${cap?' <span class="dim">Captive'+(m.kind?' ('+esc(m.kind)+')':'')+'.</span>':''}${isAfraid(m)||(m.submiss||0)>=18?' <span class="dim">Watchful.</span>':''}</p>${(typeof treatHint==='function'&&treatHint(m))?'<p class="dim">'+esc(treatHint(m))+'</p>':''}</div><div class="cl"></div>`,opts:o,esc:o.length-1,bind:()=>bindPersonNav(nav)});
 }
 function punishmentMenu(m,back,note,ask){
  if(!m||m.st!=='ok')return partyScreen();
@@ -9367,10 +9721,19 @@ function godMember(m){
  if(m.k!=='leader')o.push({t:`Loyalty: ${m.loyal?'<b>ENTIRELY LOYAL</b>':(G.cheats.loyal?'loyal (whole-party switch is on)':'normal')} (tap to toggle)`,f:()=>{m.loyal=!m.loyal;enforceLoyal();G._gnote=m.loyal?esc(m.name)+' is now entirely loyal: never deserts, mutinies or refuses, trust stays full.':esc(m.name)+' is a free agent again.';godMember(m);}});
  o.push({t:`Age: ${ageNum(m)} (${AGES[ageGroup(ageNum(m))].n}) — change…`,f:()=>godAge(m)});
  o.push({t:'Change appearance (portrait picker)…',f:()=>openGodLook(m)});
+ o.push({t:'Randomize look',f:()=>{m.look=randomLook(gOf(m),ageG(m));G._gnote=esc(m.name)+"'s look was randomized.";godMember(m);}});
  o.push({t:'Edit name…',f:()=>godName(m)});
  o.push({t:`Gender: ${gOf(m)==='f'?'female':'male'} (toggle)`,f:()=>godGender(m)});
  if(m.k!=='leader')o.push({t:'Change personality…',f:()=>godPers(m,0)});
  if(m.k!=='leader'&&!cap)o.push({t:`Relationship: ${roleName(m)} (change)`,f:()=>godRel(m)});
+ if(m.k!=='leader'&&!cap&&!minor){
+  const ens=typeof isEnslaved==='function'?isEnslaved(m):relOf(m)==='enslaved';
+  if(!ens)o.push({t:'Enslave (without irons)',cls:'red',f:()=>{if(typeof setEnslavedStatus==='function')setEnslavedStatus(m,true,false);G._gnote=esc(m.name)+' is enslaved, without irons.';godMember(m);}});
+  if(!ens)o.push({t:'Enslave and put in irons',cls:'red',f:()=>{if(typeof setEnslavedStatus==='function')setEnslavedStatus(m,true,true);G._gnote=esc(m.name)+' is enslaved and in irons.';godMember(m);}});
+  if(ens)o.push({t:'Free (move into the party)',f:()=>{if(typeof setEnslavedStatus==='function')setEnslavedStatus(m,false);G._gnote=esc(m.name)+' is free and stands with the party.';godMember(m);}});
+  if(ens&&m.shackled)o.push({t:'Remove the irons (remain enslaved)',f:()=>{m.shackled=false;m.boundHow=null;m.noIrons=true;G._gnote=esc(m.name)+' is unshackled, and still enslaved.';godMember(m);}});
+  if(ens&&!m.shackled)o.push({t:'Put in irons',f:()=>{m.shackled=true;m.boundHow='irons';m.noIrons=false;G._gnote=esc(m.name)+' is in irons.';godMember(m);}});
+ }
  if(alive&&cap){
   o.push({t:'Make a party member…',f:()=>godCaptiveJoin(m,false)});
   if(!minor)o.push({t:'Make enslaved…',f:()=>godCaptiveJoin(m,true)});
@@ -9408,7 +9771,7 @@ function godGender(m){
  m.g=gOf(m)==='f'?'m':'f';
  const p=ak(m),p2=syncKidPers(p,m.g);
  if(p2!==p){m.arch=p2;G._gnote='Gender changed; personality is now '+PDEF[p2].n+'. Hair and clothes were adjusted to match.';}
- else G._gnote='Gender changed. Hair and clothes were adjusted to match.';
+ else G._gnote='Gender changed. They are now the closest opposite-gender twin of the same person (skin, hair colour, and clothing colours kept).';
  godFixLook(m);godMember(m);
 }
 function godPers(m,page){
@@ -9429,6 +9792,10 @@ function godRel(m){
   applyRelationship(m,x.r,L);
   if(gOf(m)!==g0||ageGroup(ageNum(m))!==grp0)godFixLook(m);
   else if(look0)m.look=look0;
+  if(x.r==='other'){
+   const html=`<p>Type how ${esc(m.name)} is related to you — a custom label, not one of the usual family words.</p><input class="txt" id="relOther" maxlength="24" value="${esc(m.relOther||'')}">`;
+   return gs('Other relationship',html,[{t:'Save',f:()=>{const e=$('relOther');m.relOther=(e&&e.value||'').trim();G._gnote=esc(m.name)+' is now your '+(m.relOther||'companion')+'.';godMember(m);}}],()=>godMember(m));
+  }
   G._gnote=esc(m.name)+' is now your '+relNoun(m)+(ageNum(m)?' ('+ageNum(m)+')':'')+'.';
   godMember(m);
  }}));
@@ -9620,33 +9987,77 @@ let SETUP={pro:'farmer',names:[],month:4,lg:'m',lage:35,god:false,slots:null,not
 const SLOT_DEF=['spouse','child','elder','hand'];
 const SLOT_EXTRA=['devout','sunny','healer','scholar','haunted','whiner','brawler'];
 const oppG=()=>SETUP.lg==='f'?'m':'f';
-function blankSlot(i){
- let p=i<SLOT_DEF.length?SLOT_DEF[i]:SLOT_EXTRA[(i-SLOT_DEF.length)%SLOT_EXTRA.length];
- const d=PDEF[p];let g=p==='spouse'?oppG():(d.lockG||d.g);
- let rel=p==='spouse'?'spouse':d.rel,age=d.age;
+function blankSlot(i,force){
+ force=force||{};
+ let p=force.p||(i<SLOT_DEF.length?SLOT_DEF[i]:SLOT_EXTRA[(i-SLOT_DEF.length)%SLOT_EXTRA.length]);
+ const d=PDEF[p]||PDEF.hand;let g=force.g||(p==='spouse'?oppG():(d.lockG||d.g));
+ let rel=force.rel||(p==='spouse'?'spouse':d.rel),age=force.age||d.age;
+ if((p==='child'||p==='littlegirl'||p==='littleboy'||rel==='child'||isChildAge(age))&&!force.g){
+  g=Math.random()<.5?'f':'m';
+ }
  if(typeof defaultPersForNew==='function'&&isChildAge(age)){p=defaultPersForNew(age,g,p);if(lockedGender(p))g=lockedGender(p);if(PDEF[p]&&PDEF[p].rel&&rel==='child')rel=PDEF[p].rel;}
- return {p:p,g:g,rel:rel,age:age,nm:'',look:randomLook(g,ageGroup(age)),lk:false};
+ return {p:p,g:g,rel:rel,age:age,nm:force.nm||'',look:force.look||randomLook(g,ageGroup(age)),lk:!!force.lk,relOther:force.relOther||''};
 }
 function initSlots(){
- const n=clamp(SETUP.nComp||4,1,maxCompanions(!!SETUP.god));SETUP.nComp=n;
- SETUP.slots=Array.from({length:n},(_,i)=>blankSlot(i));
+ const n=clamp(SETUP.nComp||4,0,maxCompanions(!!SETUP.god));if(n<1&&!(SETUP.allowSolo)){SETUP.nComp=1;}
+ SETUP.nComp=clamp(SETUP.nComp||4,SETUP.allowSolo?0:1,maxCompanions(!!SETUP.god));
+ const nn=SETUP.nComp;
+ SETUP.slots=Array.from({length:nn},(_,i)=>blankSlot(i));
  if(!SETUP.llook)SETUP.llook=randomLook(SETUP.lg,ageGroup(SETUP.lage));
+ if(!SETUP.classic){if(typeof fillRandomPartyNames==='function')fillRandomPartyNames(SETUP);}
 }
 function setPartySize(n){
  readSetup();
- n=clamp(n,1,maxCompanions(!!SETUP.god));SETUP.nComp=n;
+ n=clamp(n,0,maxCompanions(!!SETUP.god));SETUP.nComp=n;SETUP.allowSolo=n===0;
  if(!SETUP.slots)initSlots();
  while(SETUP.slots.length<n)SETUP.slots.push(blankSlot(SETUP.slots.length));
  while(SETUP.slots.length>n)SETUP.slots.pop();
  pickNames();
 }
 const slotName=(sl,i)=>sl.nm||defName(sl.p,sl.g,SETUP.slots.slice(0,i).map((x,j)=>x.nm||defName(x.p,x.g,[])).concat([SETUP.lname||(SETUP.lg==='f'?'Ruth':'Ezra')]));
+function setupHasSpouse(){return (SETUP.slots||[]).some(s=>s.rel==='spouse');}
+function setupChildCount(){return (SETUP.slots||[]).filter(s=>s.rel==='child'||s.p==='child'||s.p==='littlegirl'||s.p==='littleboy').length;}
+function setHasSpouse(on){
+ readSetup();
+ if(on&&!setupHasSpouse()){
+  const sl=blankSlot(0,{p:'spouse',g:oppG(),rel:'spouse'});
+  if(!SETUP.classic&&typeof periodName==='function')sl.nm=periodName(sl.g,[SETUP.lname].concat((SETUP.slots||[]).map(s=>s.nm)));
+  SETUP.slots.unshift(sl);
+ }else if(!on){
+  SETUP.slots=(SETUP.slots||[]).filter(s=>s.rel!=='spouse');
+ }
+ SETUP.nComp=SETUP.slots.length;
+ pickNames();
+}
+function setChildCount(n){
+ readSetup();
+ n=clamp(n,0,SETUP.god?8:5);
+ let kids=(SETUP.slots||[]).map((s,i)=>({s,i})).filter(x=>x.s.rel==='child'||x.s.p==='child'||x.s.p==='littlegirl'||x.s.p==='littleboy');
+ while(kids.length>n){
+  const last=kids.pop();
+  SETUP.slots.splice(last.i,1);
+  kids=(SETUP.slots||[]).map((s,i)=>({s,i})).filter(x=>x.s.rel==='child'||x.s.p==='child'||x.s.p==='littlegirl'||x.s.p==='littleboy');
+ }
+ while(kids.length<n){
+  const sl=blankSlot(SETUP.slots.length,{p:'child',rel:'child',age:7});
+  if(!SETUP.classic&&typeof periodName==='function')sl.nm=periodName(sl.g,[SETUP.lname].concat(SETUP.slots.map(s=>s.nm)));
+  // insert after spouse or at front of non-spouse
+  let at=(SETUP.slots||[]).findIndex(s=>s.rel!=='spouse');
+  if(at<0)at=SETUP.slots.length;
+  const lastKid=(()=>{let i=-1;SETUP.slots.forEach((s,j)=>{if(s.rel==='child'||s.p==='child'||s.p==='littlegirl'||s.p==='littleboy')i=j;});return i;})();
+  SETUP.slots.splice(lastKid>=0?lastKid+1:at,0,sl);
+  kids=(SETUP.slots||[]).map((s,i)=>({s,i})).filter(x=>x.s.rel==='child'||x.s.p==='child'||x.s.p==='littlegirl'||x.s.p==='littleboy');
+ }
+ SETUP.nComp=SETUP.slots.length;
+ pickNames();
+}
+
 /* keep the setup legal: one spouse at most (always the opposite gender of the leader), relations and ages that make sense together */
 function normSlots(){
  const notes=[];const L=SETUP.lage;let sp=false;
  SETUP.slots.forEach((sl,i)=>{
   const p=sl.p,nmx=esc(slotName(sl,i));
-  if(ARCH_REL[p].indexOf(sl.rel)<0)sl.rel=PDEF[p].rel==='spouse'?'friend':PDEF[p].rel;
+  if(sl.rel!=='other'&&ARCH_REL[p].indexOf(sl.rel)<0)sl.rel=PDEF[p].rel==='spouse'?'friend':PDEF[p].rel;
   let f=fitAgeRel(p,sl.rel,sl.age,L);
   if(f.relChanged)notes.push(`${nmx} cannot be your ${REL[sl.rel].x} at these ages, so ${nmx} is now your ${REL[f.rel].x}.`);
   else if(f.ageChanged)notes.push(`${nmx}'s age was changed to ${f.age} so that being your ${REL[f.rel].x} makes sense.`);
@@ -9664,7 +10075,7 @@ function normSlots(){
 function readSetup(){
  const gv=id=>{const e=$(id);return e?e.value:null;};
  const ln=gv('n0');if(ln!==null)SETUP.lname=ln.trim();
- const lg=gv('lg');if(lg&&lg!==SETUP.lg){SETUP.lg=lg;if(!SETUP.llkc)SETUP.llook=randomLook(lg,ageGroup(SETUP.lage));else SETUP.llook=fitLook(SETUP.llook,lg,ageGroup(SETUP.lage));}
+ const lg=gv('lg');if(lg&&lg!==SETUP.lg){SETUP.lg=lg;SETUP.llook=fitLook(SETUP.llook||randomLook(lg,ageGroup(SETUP.lage)),lg,ageGroup(SETUP.lage));}
  const lgp=gv('lag');const lan=gv('lan');
  if(lgp&&lgp!==ageGroup(SETUP.lage))SETUP.lage=AGES[lgp].def;
  else if(lan!==null&&lan!==''&&+lan!==SETUP.lage)SETUP.lage=clamp(Math.round(+lan)||35,18,85);
@@ -9672,6 +10083,7 @@ function readSetup(){
  if(!SETUP.slots)initSlots();
  SETUP.slots.forEach((sl,i)=>{
   const nv=gv('n'+(i+1));if(nv!==null)sl.nm=nv.trim();
+  const ro=gv('ro'+i);if(ro!==null)sl.relOther=ro.trim();
   const p=gv('p'+i);
   const g=gv('g'+i);const r=gv('r'+i);
   const ag=gv('ag'+i);const an=gv('an'+i);
@@ -9697,18 +10109,19 @@ function readSetup(){
   }else if(r)sl.rel=r;
   if(ag&&ag!==oldGrp)sl.age=AGES[ag].def;
   else if(an!==null&&an!==''&&+an!==sl.age)sl.age=clamp(Math.round(+an)||sl.age,ageFloor(sl.p),ageCeil(sl.p));
-  if(sl.g!==oldG||ageGroup(sl.age)!==oldGrp){if(!sl.lk)sl.look=randomLook(sl.g,ageGroup(sl.age));else sl.look=fitLook(sl.look,sl.g,ageGroup(sl.age));}
+  if(sl.g!==oldG){sl.look=fitLook(sl.look||randomLook(sl.g,ageGroup(sl.age)),sl.g,ageGroup(sl.age));}
+  else if(ageGroup(sl.age)!==oldGrp){if(!sl.lk)sl.look=randomLook(sl.g,ageGroup(sl.age));else sl.look=fitLook(sl.look,sl.g,ageGroup(sl.age));}
  });
 }
 function setupBlob(){
  const L=SETUP.lage;
- return {names:[(SETUP.lname||(SETUP.lg==='f'?'Ruth':'Ezra'))].concat(SETUP.slots.map(slotName)),cfg:SETUP.slots.map((sl,i)=>({p:sl.p,g:sl.g,rel:sl.rel,age:sl.age,name:slotName(sl,i),look:sl.look})),lage:L};
+ return {names:[(SETUP.lname||(SETUP.lg==='f'?'Ruth':'Ezra'))].concat(SETUP.slots.map(slotName)),cfg:SETUP.slots.map((sl,i)=>({p:sl.p,g:sl.g,rel:sl.rel,age:sl.age,name:slotName(sl,i),look:sl.look,relOther:sl.relOther||''})),lage:L};
 }
 const ageSel=(idg,idn,age,min)=>`<select class="sel" id="${idg}">${AGE_ORDER.filter(g=>AGES[g].hi>=min).map(g=>`<option value="${g}"${g===ageGroup(age)?' selected':''}>${AGES[g].n}</option>`).join('')}</select><input class="txt num" id="${idn}" type="number" inputmode="numeric" min="${min}" max="85" value="${age}">`;
 function lookProxy(i){
  if(i<0)return {get name(){return SETUP.lname||(SETUP.lg==='f'?'Ruth':'Ezra');},k:'leader',rel:'leader',get g(){return SETUP.lg;},set g(v){SETUP.lg=v;},get age(){return SETUP.lage;},set age(v){SETUP.lage=v;},get look(){return SETUP.llook;},set look(v){SETUP.llook=v;},st:'ok',mor:60,hp:100,tr:100};
  const sl=SETUP.slots[i];
- return {get name(){return slotName(sl,i);},k:'x'+i,_setupI:i,get arch(){return sl.p;},set arch(v){sl.p=v;},get g(){return sl.g;},set g(v){sl.g=v;},get rel(){return sl.rel;},set rel(v){sl.rel=v;},get age(){return sl.age;},set age(v){sl.age=v;},get look(){return sl.look;},set look(v){sl.look=v;},st:'ok',mor:60,hp:100,tr:60};
+ return {get name(){return slotName(sl,i);},k:'x'+i,_setupI:i,get arch(){return sl.p;},set arch(v){sl.p=v;},get g(){return sl.g;},set g(v){sl.g=v;},get rel(){return sl.rel;},set rel(v){sl.rel=v;},get relOther(){return sl.relOther||'';},set relOther(v){sl.relOther=v;},get age(){return sl.age;},set age(v){sl.age=v;},get look(){return sl.look;},set look(v){sl.look=v;},st:'ok',mor:60,hp:100,tr:60};
 }
 function pickNames(focusId){
  if(!SETUP.slots)initSlots();
@@ -9718,17 +10131,19 @@ function pickNames(focusId){
  const sel=(id,vals,cur)=>`<select class="sel" id="${id}">${vals.map(v=>`<option value="${v[0]}"${v[0]===cur?' selected':''}>${v[1]}</option>`).join('')}</select>`;
  const cards=SETUP.slots.map((sl,i)=>{
   const rels=relPickList(sl.p,sl.g,{L:SETUP.lage,spouseTaken:SETUP.slots.some((s,j)=>j!==i&&s.rel==='spouse')}).map(x=>[x.r,x.label]);
-  const relLab=relLabel(sl.rel,sl.g);
+  const relLab=relLabel(sl.rel,sl.g,sl);
+  const otherBox=sl.rel==='other'?`<div class="row2"><label>Custom relation</label><input class="txt" id="ro${i}" maxlength="24" placeholder="e.g. traveling partner" value="${esc(sl.relOther||'')}" style="flex:1;min-width:140px"></div>`:'';
   return `<div class="pcard" id="pcard${i}"><div class="pch">${previewTag('pv'+i,'mid',{g:sl.g,name:slotName(sl,i)})}<div><b>${esc(slotName(sl,i))} — ${esc(relLab)}, ${sl.age}</b> <span class="dim">— ${PDEF[sl.p].n}</span><br><span class="dim" style="font-size:13px">${esc(PDEF[sl.p].blurb)}</span></div></div>
   <div class="row2"><input class="txt" id="n${i+1}" maxlength="14" value="${esc(slotName(sl,i))}" style="flex:1;min-width:120px"></div>
-  <div class="row2"><label>Gender</label>${sel('g'+i,[['m','Male'],['f','Female']],sl.g)}<label>Relation</label>${sel('r'+i,rels,sl.rel)}</div>
+  <div class="row2"><label>Gender</label>${sel('g'+i,[['m','Male'],['f','Female']],sl.g)}<label>Relation</label>${sel('r'+i,rels,sl.rel)}</div>${otherBox}
   <div class="row2"><label>Age</label>${ageSel('ag'+i,'an'+i,sl.age,ageFloor(sl.p))}</div>
-  <div class="row2"><label>Personality</label>${(function(){const vals=persPickList(sl.g).map(k=>[k,PDEF[k].n]);const cls='sel sel-pers'+(sl.p==='enslaved'?' pers-enslaved':'');return `<select class="${cls}" id="p${i}">`+vals.map(v=>`<option value="${v[0]}"${v[0]===sl.p?' selected':''}${v[0]==='enslaved'?' class="pers-enslaved"':''}>${v[1]}</option>`).join('')+'</select>';})()}<button class="sbtn" type="button" id="lk${i}">Look…</button></div></div>`;}).join('');
+  <div class="row2"><label>Personality</label>${(function(){const vals=persPickList(sl.g).map(k=>[k,PDEF[k].n]);const cls='sel sel-pers'+(sl.p==='enslaved'?' pers-enslaved':'');return `<select class="${cls}" id="p${i}">`+vals.map(v=>`<option value="${v[0]}"${v[0]===sl.p?' selected':''}${v[0]==='enslaved'?' class="pers-enslaved"':''}>${v[1]}</option>`).join('')+'</select>';})()}<button class="sbtn" type="button" id="lk${i}">Look…</button><button class="sbtn" type="button" id="rk${i}">Randomize look</button></div></div>`;}).join('');
  const noteHtml=SETUP.notes&&SETUP.notes.length?`<div class="warn">${SETUP.notes.map(n=>'⚠ '+n).join('<br>')}</div>`:'';
  const nC=SETUP.slots.length;
- show({title:'Name Your Party'+(SETUP.god?' <span class="godtag">GOD MODE</span>':''),art:'title',noPorts:true,html:`<div class="psize"><b>Companions:</b> <button type="button" class="sbtn" id="psMinus" aria-label="fewer companions">−</button> <b id="psN">${nC}</b> <button type="button" class="sbtn" id="psPlus" aria-label="more companions">+</button> <span class="dim">A party of ${nC+1}, including you. You may take 1 to ${maxCompanions(!!SETUP.god)} companions${SETUP.god?' (God Mode: up to 15, 16 people in all)':''}.</span></div><p>For each companion, pick a gender, age, how they are related to you, which personality they carry, and how they look. The same personality may appear twice. Everyone has a past, a temper, and something they haven't told you.</p><p class="dim">A <b>spouse</b> is always the opposite gender of the leader (you are a <b>${SETUP.lg==='f'?'woman':'man'}</b>, so a spouse is a <b>${sg==='m'?'husband':'wife'}</b>), and there can be only one. Ages and relations are kept sensible: a parent is older than the child.</p>${noteHtml}
+ const nKids=setupChildCount();const hasSp=setupHasSpouse();
+ show({title:'Name Your Party'+(SETUP.god?' <span class="godtag">GOD MODE</span>':''),art:'title',noPorts:true,html:`<div class="psize"><b>Companions:</b> <button type="button" class="sbtn" id="psMinus" aria-label="fewer companions">−</button> <b id="psN">${nC}</b> <button type="button" class="sbtn" id="psPlus" aria-label="more companions">+</button> <span class="dim">A party of ${nC+1}, including you. 0 to ${maxCompanions(!!SETUP.god)} companions${SETUP.god?' (God Mode: up to 15, 16 people in all)':''}.</span></div><div class="psize psize-fam"><label><input type="checkbox" id="hasSp"${hasSp?' checked':''}> Include a spouse</label><span class="fam-kids"><b>Children:</b> <button type="button" class="sbtn" id="kidMinus" aria-label="fewer children">−</button> <b id="kidN">${nKids}</b> <button type="button" class="sbtn" id="kidPlus" aria-label="more children">+</button></span></div><p>You may travel with no spouse, no child, neither, or several children — each with their own name, gender and look. For each companion, pick a gender, age, how they are related to you, which personality they carry, and how they look. The same personality may appear twice. Names are drawn from period-accurate lists; you may change any of them. Everyone has a past, a temper, and something they haven't told you.</p><p class="dim">A <b>spouse</b> is always the opposite gender of the leader (you are a <b>${SETUP.lg==='f'?'woman':'man'}</b>, so a spouse is a <b>${sg==='m'?'husband':'wife'}</b>), and there can be only one. Choose <b>Other</b> to type a custom relationship. Ages and relations are kept sensible: a parent is older than the child.</p>${noteHtml}
  <div class="pcard" id="pcardL"><div class="pch">${previewTag('pvL','mid',{g:SETUP.lg,name:lnm})}<div><b>${esc(lnm)} — Leader, ${SETUP.lage}</b> <span class="dim">— You (the leader)</span></div></div><div class="row2"><input class="txt" id="n0" maxlength="14" value="${esc(lnm)}" style="flex:1;min-width:120px"><label>Gender</label>${sel('lg',[['m','Man'],['f','Woman']],SETUP.lg)}</div>
- <div class="row2"><label>Age</label>${ageSel('lag','lan',SETUP.lage,18)}<button class="sbtn" type="button" id="lkL">Look…</button></div></div>${cards}`,
+ <div class="row2"><label>Age</label>${ageSel('lag','lan',SETUP.lage,18)}<button class="sbtn" type="button" id="lkL">Look…</button><button class="sbtn" type="button" id="rkL">Randomize look</button></div></div>${cards}`,
   bind:()=>{
    const ids=['lg','lag','lan'].concat(...SETUP.slots.map((s,i)=>['g'+i,'r'+i,'p'+i,'ag'+i,'an'+i]));
    ids.forEach(id=>{const e=$(id);if(e)e.addEventListener('change',()=>{readSetup();SETUP.slots.forEach(()=>{});pickNames();});});
@@ -9739,13 +10154,24 @@ function pickNames(focusId){
    const minus=$('psMinus'),plus=$('psPlus');
    if(minus)minus.addEventListener('click',()=>setPartySize((SETUP.nComp||SETUP.slots.length)-1));
    if(plus)plus.addEventListener('click',()=>setPartySize((SETUP.nComp||SETUP.slots.length)+1));
+   const has=$('hasSp');if(has)has.addEventListener('change',()=>setHasSpouse(!!has.checked));
+   const km=$('kidMinus'),kp=$('kidPlus');
+   if(km)km.addEventListener('click',()=>setChildCount(setupChildCount()-1));
+   if(kp)kp.addEventListener('click',()=>setChildCount(setupChildCount()+1));
+   SETUP.slots.forEach((sl,i)=>{
+    const rb=$('rk'+i);
+    if(rb)rb.addEventListener('click',()=>{readSetup();if(SETUP.slots[i]){SETUP.slots[i].look=randomLook(SETUP.slots[i].g,ageGroup(SETUP.slots[i].age));SETUP.slots[i].lk=true;}pickNames('pcard'+i);});
+    const ro=$('ro'+i);if(ro)ro.addEventListener('change',()=>readSetup());
+   });
+   const rL=$('rkL');if(rL)rL.addEventListener('click',()=>{readSetup();SETUP.llook=randomLook(SETUP.lg,ageGroup(SETUP.lage));SETUP.llkc=true;pickNames('pcardL');});
    drawPreview('pvL',lookProxy(-1));SETUP.slots.forEach((sl,i)=>drawPreview('pv'+i,lookProxy(i)));
    if(focusId){highlightLookCard(focusId);setTimeout(()=>highlightLookCard(focusId),40);}
   },
   opts:[
   {t:'Next: choose a departure date',f:()=>{readSetup();normSlots();const b=setupBlob();SETUP.names=b.names;SETUP.cfg=b.cfg;pickMonth();}},
-  {t:'Randomize everyone\'s looks',f:()=>{readSetup();SETUP.llook=randomLook(SETUP.lg,ageGroup(SETUP.lage));SETUP.slots.forEach(sl=>{sl.look=randomLook(sl.g,ageGroup(sl.age));});pickNames();}},
-  {t:'Reset to the classic party',f:()=>{SETUP.slots=null;SETUP.nComp=4;SETUP.lname='';SETUP.lage=35;SETUP.llook=null;SETUP.llkc=false;pickNames();}},
+  {t:'Randomize everyone\'s looks',f:()=>{readSetup();SETUP.llook=randomLook(SETUP.lg,ageGroup(SETUP.lage));SETUP.slots.forEach(sl=>{sl.look=randomLook(sl.g,ageGroup(sl.age));sl.lk=true;});SETUP.llkc=true;pickNames();}},
+  {t:'Randomize everyone\'s names',f:()=>{readSetup();SETUP.classic=false;SETUP.lname='';(SETUP.slots||[]).forEach(sl=>sl.nm='');if(typeof fillRandomPartyNames==='function')fillRandomPartyNames(SETUP);pickNames();}},
+  {t:'Reset to the classic party',f:()=>{SETUP.classic=true;SETUP.slots=null;SETUP.nComp=4;SETUP.lname=SETUP.lg==='f'?'Ruth':'Ezra';SETUP.lage=35;SETUP.llook=null;SETUP.llkc=false;initSlots();(SETUP.slots||[]).forEach((sl,i)=>{sl.nm=defName(sl.p,sl.g,[SETUP.lname].concat(SETUP.slots.slice(0,i).map(s=>s.nm)));});pickNames();}},
   {t:`God Mode: ${SETUP.god?'ON (unlimited money, edit anything)':'off'} — tap to ${SETUP.god?'turn off':'turn on'}`,cls:SETUP.god?'red':'',f:()=>{readSetup();SETUP.god=!SETUP.god;if(!SETUP.god&&(SETUP.nComp||0)>MAX_COMP)setPartySize(MAX_COMP);else pickNames();}},
   {t:'Back',f:pickPro}
  ],esc:4,scrollTop:false});
@@ -9807,6 +10233,7 @@ function lookPicker(t,onSave,back,nav){
    ident+=`<div class="lkrow"><label>Personality</label><select class="${cls}" id="lkP">${pers.map(k=>`<option value="${k}"${k===ak(t)?' selected':''}${k==='enslaved'?' class="pers-enslaved"':''}>${PDEF[k].n}</option>`).join('')}</select></div>`;
    const rels=relPickList(ak(t),g,{L:leadAge(),spouseTaken:otherSpouseTaken(t)});
    ident+=`<div class="lkrow"><label>Relationship</label><select class="sel" id="lkR">${rels.map(x=>`<option value="${x.r}"${x.r===relOf(t)?' selected':''}>${esc(x.label)}</option>`).join('')}</select></div>`;
+   if(relOf(t)==='other')ident+=`<div class="lkrow"><label>Custom relation</label><input class="txt" id="lkOther" maxlength="24" placeholder="e.g. traveling partner" value="${esc(t.relOther||'')}"></div>`;
   }
   if(warn)ident+=`<p class="warn" id="lkWarn">${esc(warn)}</p>`;
   ident+='</div>';
@@ -9820,7 +10247,7 @@ function lookPicker(t,onSave,back,nav){
   };
   const opts=personNavOpts(navObj);
   opts.push(
-   {t:'Randomize',f:()=>{const s=lookScrollPos();t.look=randomLook(gOf(t),ageGroup(t.age));paint();lookScrollRestore(s);}},
+   {t:'Randomize look',f:()=>{const s=lookScrollPos();t.look=randomLook(gOf(t),ageGroup(t.age));if(t._setupI!=null&&SETUP.slots[t._setupI])SETUP.slots[t._setupI].lk=true;if(t.k==='leader')SETUP.llkc=true;paint();lookScrollRestore(s);}},
    {t:'Done',f:()=>{onSave(t);back();}},
    {t:'Cancel (keep the old look)',f:()=>{restore();back();}}
   );
@@ -9853,12 +10280,13 @@ function lookPicker(t,onSave,back,nav){
      else if(look0)t.look=look0;
      warn='';
     });
+    const oth=$('lkOther');if(oth)oth.addEventListener('change',()=>{t.relOther=oth.value.trim();if(t._setupI!=null&&SETUP.slots[t._setupI])SETUP.slots[t._setupI].relOther=t.relOther;});
     redraw();
     if(!nav||!nav._stay){
      try{const p=$('paper');if(p&&p.getBoundingClientRect){const r=p.getBoundingClientRect();if(window.scrollTo)window.scrollTo(0,Math.max(0,(window.scrollY||0)+r.top-6));}}catch(e){}
     }
    },
-   opts:opts,esc:opts.length-1});
+   opts:opts,esc:opts.length-1,hist:'replace'});
  };
  paint();
 }
@@ -9937,6 +10365,7 @@ function startNew(month){
 function boot(){
  applyLayout();
  initCanvas();
+ if(typeof histInit==='function')histInit();
  document.addEventListener('keydown',keyHandler);
  const bs=$('bSave'),bm=$('bMenu');
  if(bs)bs.addEventListener('click',()=>{if(G&&G.started&&!G.over){const ok=saveGame();bs.textContent=ok?'Saved ✓':'Save failed';setTimeout(()=>{bs.textContent='Save';},1200);}});
@@ -9946,13 +10375,11 @@ function boot(){
 }
 if(typeof installExtraPersonas==='function')installExtraPersonas();
 if(typeof document!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();}
-</script>
-<script>
+
 if('serviceWorker' in navigator){
   window.addEventListener('load',function(){
     navigator.serviceWorker.register('./sw.js').catch(function(){});
   });
 }
-</script>
 
-</body></html>
+</script></body></html>
