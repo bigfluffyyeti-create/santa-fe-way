@@ -97,8 +97,29 @@ body{background:#140b05;color:#2a1608;font-family:'Palatino Linotype','Book Anti
 .persheet-item.pers-enslaved:hover,.persbtn.pers-enslaved:hover{
   background-color:#9a1410;background-image:linear-gradient(#d42018,#9a1410 55%,#7a0e0c);color:#fff}
 .btn.pers-enslaved .k{background:#4a0808;border-color:#f0c0b0;color:#fff}
-.persheet-item.pers-enslaved .dim{color:#ffe8e0}
-.persbtn{min-width:0;flex:1 1 8em;text-align:left}
+.persheet-item.pers-enslaved,
+#paper .persheet-item.pers-enslaved,
+#paper .persheet-item.pers-enslaved b,
+#paper .persheet-item.pers-enslaved .persheet-txt,
+#paper .persheet-item.pers-enslaved .dim,
+.persheet-item.pers-enslaved b,
+.persheet-item.pers-enslaved .persheet-txt,
+.persheet-item.pers-enslaved .dim,
+.persheet-item.pers-enslaved:hover,
+#paper .persheet-item.pers-enslaved:hover,
+#paper .persheet-item.pers-enslaved:hover .dim,
+.persheet-item.pers-enslaved.cur,
+#paper .persheet-item.pers-enslaved.cur,
+#paper .persheet-item.pers-enslaved.cur .dim{
+  color:#fff8ee}
+.persheet-item.pers-enslaved .dim{color:#fff8ee}
+.persfield{display:block;min-width:0;width:100%;max-width:100%;flex:1 1 auto;box-sizing:border-box}
+.persbtn{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;text-align:center;white-space:normal;overflow-wrap:anywhere;line-height:1.25;padding:8px 10px}
+.lkid .lkrow>.persfield{grid-column:2;min-width:0;width:100%;max-width:100%}
+.lkid .lkrow>button.sbtn.persbtn{width:100%;min-width:0;max-width:100%;justify-self:stretch;padding-left:10px;padding-right:10px}
+.pcard .row2-pers{display:grid;grid-template-columns:var(--lk-lab,5.6em) minmax(0,1fr);align-items:center;column-gap:6px;width:100%;min-width:0}
+.pcard .row2-pers>label{min-width:0;overflow-wrap:break-word;line-height:1.2}
+.pcard .row2-pers .persfield{min-width:0;width:100%;max-width:100%}
 .btn.new .k{background:#8a1a10;border-color:#e8a070;color:#fff}
 .store{width:100%;border-collapse:collapse;font-size:15px}
 .store td{padding:6px 3px;border-bottom:1px dotted rgba(80,40,10,.45);vertical-align:middle}
@@ -143,6 +164,9 @@ hr.s{border:0;border-top:1px dashed #7a5a2a;margin:10px 0}
 .sel{font:inherit;font-size:15px;padding:6px 4px;border:2px solid #7a5a2a;background:#efe0b4;color:#2a1608;border-radius:3px;min-height:40px;max-width:100%}
 .pcard{border:1px dashed #7a5a2a;padding:6px;margin:6px 0;background:rgba(255,240,200,.25);overflow:hidden}
 .pcard .row2{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px}
+.pcard .row2-pers{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:4px}
+.pcard .row2-pers>label{margin:0}
+.pcard .row2-pers .persfield{width:100%;max-width:100%;flex:none}
 .pcard .row2 label{font-size:12px;font-style:italic;color:#5a3a1a}
 .godtag{color:#fff;background:#8a1a10;padding:0 6px;border-radius:8px;font-size:12px;margin-left:4px}
 .cl{clear:both}
@@ -303,6 +327,21 @@ body.layout-new .btn{font-size:clamp(15px,4.2vw,17px)}
 
 body.look-edit #paper,body.pers-pick #paper{padding-bottom:calc(160px + env(safe-area-inset-bottom,0px))}
 
+
+/* personality trigger: match Gender/Relationship field size and style */
+button.sbtn.persbtn,.persbtn{
+  display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;
+  font:inherit;font-size:15px;line-height:1.25;padding:6px 8px;
+  border:2px solid #7a5a2a;border-radius:3px;background:#efe0b4;color:#2a1608;
+  min-height:40px;height:auto;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  box-shadow:none;text-shadow:none}
+button.sbtn.persbtn.pers-enslaved,.persbtn.pers-enslaved,
+button.sbtn.persbtn.pers-enslaved:hover,.persbtn.pers-enslaved:hover{
+  background-color:#8a1010;background-image:linear-gradient(#c01810,#8a1010 55%,#6a0c0c);
+  border-color:#4a0808;color:#fff8ee;box-shadow:inset 0 0 0 1px rgba(255,200,180,.25)}
+
+
+.persheet-item:disabled,.persheet-item.is-disabled{opacity:.6;cursor:not-allowed}
 </style>
 </head>
 <body>
@@ -578,10 +617,20 @@ function persAllowed(p,g){
  if(p==='littleboy')return g==='m';
  return true;
 }
+function persDisabledReason(p,opt){
+ opt=opt||{};
+ if(p!=='enslaved')return '';
+ if(opt.leader)return 'The leader cannot be enslaved.';
+ const age=opt.age;
+ if(age!=null&&+age<18)return 'No one under 18 can be enslaved.';
+ return '';
+}
 function persPickList(g){return persPickOrder().filter(k=>persAllowed(k,g));}
 function applyPersonality(m,p){
  if(!m||m.k==='leader')return;
+ if(p==='enslaved'&&ageNum(m)<18)return;
  p=syncKidPers(p,gOf(m));
+ if(p==='enslaved'&&ageNum(m)<18)return;
  m.arch=p;
  const lo=typeof ageFloor==='function'?ageFloor(p):0;
  const hi=typeof ageCeil==='function'?ageCeil(p):85;
@@ -695,6 +744,10 @@ function relPickList(p,g,opts){
 function applyRelationship(m,rel,L){
  if(!m||m.k==='leader')return;
  if(L==null)L=leadAge();
+ if(rel==='spouse'){
+  const taken=((G&&G.members)||[]).find(x=>x&&x!==m&&x.st==='ok'&&relOf(x)==='spouse');
+  if(taken)return;
+ }
  const p=ak(m),g0=gOf(m);
  if(rel==='spouse'){m.g=(leadG()==='f'?'m':'f');}
  else m.g=g0;
@@ -785,6 +838,8 @@ function applyAgeSafety(m){
  if(m.detained){m.detained=false;m.detainUntil=null;m.detainReason=null;}
  if(m.labor)m.labor=null;
  if(m.cutRation){m.cutRation=false;m.cutKnown=false;}
+ if(m.enslaved)m.enslaved=false;
+ if(ak(m)==='enslaved')m.arch=(typeof defaultPersForNew==='function'?defaultPersForNew(ageNum(m),gOf(m),'child'):(gOf(m)==='f'?'littlegirl':'littleboy'));
  if(cap)return m;
  const L=leadAge();
  const f=fitAgeRel(ak(m),relOf(m),ageNum(m),L);
@@ -2219,10 +2274,31 @@ function drawPortrait(ctx,m,px){
     R(ex1+ix,ey,1,1,'#fff');R(ex2+ix,ey,1,1,'#fff');
    }
    if(st==='weak'){R(ex1,ey+eh,ew,2,'rgba(60,40,60,.45)');R(ex2,ey+eh,ew,2,'rgba(60,40,60,.45)');}
+   if(st==='injured'){
+    /* lowered lids — sad, not angry or shut */
+    R(ex1,ey,ew,1,shade(.16));R(ex2,ey,ew,1,shade(.16));
+    const droop=Math.max(1,Math.floor(ew/3));
+    R(ex1,ey+1,droop,1,shade(.1));R(ex2+ew-droop,ey+1,droop,1,shade(.1));
+   }
   }
   /* brows: children get small, light, clearly separated brows; adult females thin arches; males heavier */
   const browMid=faceX+Math.floor(faceW/2);
-  if(kid){
+  if(st==='injured'){
+    /* sad brows: outer ends lower than the inner; not a scowl */
+    const sadC=kid?mixHex(hair,skin,.55):mixHex(mixHex(hair,'#1a1008',.4),skin,.1);
+    const thick=(kid||fem)?1:2;
+    const l0=kid?ex1:ex1-1, l1=kid?ex1+4:browMid-Math.ceil((fem?4:2)/2);
+    const r0=kid?ex2+ew-4:browMid+Math.floor((fem?4:2)/2), r1=kid?ex2+ew:ex2+ew+1;
+    const sad=(x0,x1,outerLeft)=>{
+      const span=Math.max(1,x1-x0);
+      for(let x=x0;x<x1;x++){
+        const t=outerLeft?(x1-1-x)/span:(x-x0)/span;
+        const y=ey-3+(t>=0.35?1:0)+(t>=0.75?1:0);
+        R(x,y,1,thick,sadC);
+      }
+    };
+    sad(l0,l1,true);sad(r0,r1,false);
+  }else if(kid){
    const kb=mixHex(hair,skin,.55);
    const gap=4;
    const lInner=browMid-Math.ceil(gap/2), rInner=browMid+Math.floor(gap/2);
@@ -2325,7 +2401,16 @@ function drawPortrait(ctx,m,px){
  }
  /* shackles */
  if(m.shackled&&!gone){const ic=dead?'#4a4a4c':'#3a3a40';R(10,36,6,4,ic);R(32,36,6,4,ic);R(12,38,4,2,'#8a8a90');R(32,38,4,2,'#8a8a90');R(11,36,4,1,'#9a9aa0');}
- if(st==='injured'){R(faceX,T,faceW,4,'#efe8d4');R(22,T,4,4,'#b02a20');R(32,24,4,8,'#efe8d4');R(32,28,4,2,'#b02a20');}
+ if(st==='injured'){
+  const cloth='#efe8d4', stain='#b02a20';
+  /* forehead wrap stays on the face; side wrap is 2px and flush with the cheek, not a bulge */
+  R(faceX,T,faceW,3,cloth);
+  R(faceX,T+2,faceW,1,mixHex(cloth,'#000000',.08));
+  R(faceX+Math.max(0,Math.floor((faceW-4)/2)),T,Math.min(4,faceW),3,stain);
+  const bx=faceX+faceW-2, by=T+3, bh=Math.max(5,(ey+4)-by);
+  R(bx,by,2,bh,cloth);
+  R(bx,by+Math.max(2,Math.floor(bh/2)-1),2,2,stain);
+ }
  if(dead)R(0,0,PORT,PORT,'rgba(0,0,0,.18)');
 }
 function portIndexOf(m){
@@ -9882,13 +9967,16 @@ function godGender(m){
  godFixLook(m);godMember(m);
 }
 function godPers(m,page){
- const items=persPickList(gOf(m)).map(p=>({t:`${PDEF[p].n} — ${PDEF[p].blurb}`+(ak(m)===p?' ← current':''),cls:p==='enslaved'?'pers-enslaved':'',f:()=>{
+ const items=persPickList(gOf(m)).map(p=>{
+  const why=typeof persDisabledReason==='function'?persDisabledReason(p,{age:ageNum(m),leader:m.k==='leader'}):'';
+  return {t:`${PDEF[p].n} — ${PDEF[p].blurb}`+(ak(m)===p?' ← current':'')+(why?` <span class="btn-sub">${esc(why)}</span>`:''),cls:p==='enslaved'?'pers-enslaved':'',dis:!!why,f:()=>{
+  if(why)return;
   const g0=gOf(m),look0=m.look?JSON.parse(JSON.stringify(m.look)):m.look,grp0=ageGroup(ageNum(m));
   applyPersonality(m,p);
   m.g=g0;if(look0&&ageGroup(ageNum(m))===grp0)m.look=look0;
   G._gnote=esc(m.name)+' is now '+PDEF[ak(m)].n+'. Gender and appearance were left as they were.';
   godMember(m);
- }}));
+ }};});
  gpager('Change personality','<p>This does not change their gender or how they look. Little Girl is offered only for girls, Little Boy only for boys.</p>',items,page||0,()=>godMember(m),pg=>godPers(m,pg));
 }
 function godRel(m){
@@ -10485,24 +10573,44 @@ function tickLaw(){
 }
 
 /* ---------- 20. marriage & birth (opposite-gender adults only) ---------- */
+function livingSpouseOf(m){
+ if(!m)return null;
+ const ok=x=>x&&x!==m&&x.st==='ok';
+ const pool=()=>{
+  const a=(typeof crew==='function'?crew():null);
+  const list=(a&&a.length?a:((G&&G.members)||[])).filter(ok);
+  return list;
+ };
+ const byKey=k=>{
+  if(!k)return null;
+  return pool().find(x=>x.k===k)||null;
+ };
+ const direct=byKey(m.marriedTo)||byKey(m.spouseOf);
+ if(direct)return direct;
+ const claimed=pool().find(x=>x.marriedTo===m.k||x.spouseOf===m.k);
+ if(claimed)return claimed;
+ if(m.k==='leader'){
+  const w=pool().find(x=>relOf(x)==='spouse');
+  if(w)return w;
+ }
+ if(relOf(m)==='spouse'){
+  const L=pool().find(x=>x.k==='leader')||(typeof lead==='function'?lead():null);
+  if(L&&L.st==='ok')return L;
+ }
+ return null;
+}
 function canMarryPair(a,b){
  if(!a||!b||a===b)return false;
  if(a.st!=='ok'||b.st!=='ok')return false;
  if(ageNum(a)<18||ageNum(b)<18)return false;
  if(gOf(a)===gOf(b))return false;
- if(a.k==='leader'&&relOf(b)==='spouse')return false;
- if(b.k==='leader'&&relOf(a)==='spouse')return false;
- if(a.marriedTo||b.marriedTo||a.spouseOf||b.spouseOf)return false;
- if(relOf(a)==='spouse'||relOf(b)==='spouse')return false;
- const close=['child','parent','sibling','pibling'];
- if(close.indexOf(relOf(a))>=0&&(relOf(a)==='child'||relOf(b)==='child')){
-  /* a parent may not marry their child; check names/keys of family */
- }
+ if(livingSpouseOf(a)||livingSpouseOf(b))return false;
  if(relOf(a)==='child'||relOf(b)==='child')return false;
  if((a.parentOf&&a.parentOf.indexOf&&a.parentOf.indexOf(b.k)>=0)||(b.parentOf&&b.parentOf.indexOf&&b.parentOf.indexOf(a.k)>=0))return false;
- if(a.spouseOf===b.k||b.spouseOf===a.k)return false;
  if(typeof isCaptive==='function'&&(isCaptive(a)||isCaptive(b)))return false;
+ if(a.shackled||b.shackled)return false;
  if(typeof enslavedNow==='function'&&(enslavedNow(a)||enslavedNow(b)))return false;
+ if(typeof enslavedLike==='function'&&(enslavedLike(a)||enslavedLike(b)))return false;
  return true;
 }
 function marriagePairs(){
@@ -10864,7 +10972,7 @@ function normSlots(){
 function persFieldHtml(id,cur,g){
  const n=(PDEF[cur]&&PDEF[cur].n)||cur||'Personality';
  const ens=cur==='enslaved';
- return `<input type="hidden" id="${id}" value="${esc(cur||'')}"><button type="button" class="sbtn persbtn${ens?' pers-enslaved':''}" id="${id}btn" aria-haspopup="listbox" aria-expanded="false" aria-label="Personality: ${esc(n)}">${esc(n)}</button>`;
+ return `<div class="persfield"><input type="hidden" id="${id}" value="${esc(cur||'')}"><button type="button" class="sbtn persbtn${ens?' pers-enslaved':''}" id="${id}btn" aria-haspopup="listbox" aria-expanded="false" aria-label="Personality: ${esc(n)}">${esc(n)}</button></div>`;
 }
 function persPickerKeys(e){
  const items=[...document.querySelectorAll('#persheet .persheet-item')];
@@ -10889,9 +10997,11 @@ function openPersPicker(opt){
  const rows=keys.map(k=>{
   const n=(PDEF[k]&&PDEF[k].n)||k;
   const blurb=(PDEF[k]&&PDEF[k].blurb)||'';
+  const why=typeof persDisabledReason==='function'?persDisabledReason(k,opt):'';
   const on=k===cur;
   const ens=k==='enslaved';
-  return `<button type="button" class="persheet-item${ens?' pers-enslaved':''}${on?' cur':''}" role="option" aria-selected="${on?'true':'false'}" data-p="${esc(k)}"><span class="persheet-mark" aria-hidden="true">${on?'✓':''}</span><span class="persheet-txt"><b>${esc(n)}</b>${blurb?`<span class="dim">${esc(blurb)}</span>`:''}</span></button>`;
+  const dis=!!why;
+  return `<button type="button" class="persheet-item${ens?' pers-enslaved':''}${on?' cur':''}${dis?' is-disabled':''}" role="option" aria-selected="${on?'true':'false'}" ${dis?'disabled aria-disabled="true"':''} data-p="${esc(k)}"><span class="persheet-mark" aria-hidden="true">${on?'✓':''}</span><span class="persheet-txt"><b>${esc(n)}</b>${why?`<span class="dim">${esc(why)}</span>`:(blurb?`<span class="dim">${esc(blurb)}</span>`:'')}</span></button>`;
  }).join('');
  show({title:opt.title||'Personality',art:'title',noPorts:true,hist:'push',
   html:`<p class="dim">Choose a personality. The same one may appear more than once in a party.</p><div class="persheet" id="persheet" role="listbox" aria-label="Personality">${rows}</div>`,
@@ -10899,6 +11009,7 @@ function openPersPicker(opt){
   esc:0,onKey:persPickerKeys,bind:()=>{document.body.classList.add("pers-pick");
    const box=$('persheet');if(!box)return;
    box.querySelectorAll('.persheet-item').forEach(b=>b.addEventListener('click',()=>{
+    if(b.disabled||b.getAttribute('aria-disabled')==='true')return;
     const k=b.getAttribute('data-p');
     if(opt.onPick)opt.onPick(k);
    }));
@@ -10906,16 +11017,28 @@ function openPersPicker(opt){
    if(curEl){try{curEl.focus();}catch(e){}}
   }});
 }
-function bindPersField(id,gGet,onDone){
+function bindPersField(id,gGet,onDone,meta){
  const b=$(id+'btn');if(!b)return;
  b.addEventListener('click',()=>{
   const cur=($(id)&&$(id).value)||'';
   const g=typeof gGet==='function'?gGet():'m';
-  openPersPicker({cur,g,onPick:k=>{
+  meta=meta||{};
+  const age=typeof meta.age==='function'?meta.age():meta.age;
+  const leader=typeof meta.leader==='function'?!!meta.leader():!!meta.leader;
+  openPersPicker({cur,g,age,leader,onPick:k=>{
    const h=$(id);if(h)h.value=k;
    if(onDone)onDone(k,false);
   },onBack:()=>{if(onDone)onDone(null,true);}});
  });
+}
+function applySetupPers(sl,k){
+ if(!sl||!k)return;
+ if(k==='enslaved'&&(sl.age||0)<18)return;
+ sl.p=syncKidPers(k,sl.g);
+ if(sl.p==='enslaved'&&(sl.age||0)<18){sl.p=syncKidPers('child',sl.g);return;}
+ const d=PDEF[sl.p];
+ if(d&&d.ages&&d.ages.indexOf(ageGroup(sl.age))<0)sl.age=d.age;
+ if(d&&ARCH_REL[sl.p]&&ARCH_REL[sl.p].indexOf(sl.rel)<0)sl.rel=d.rel==='spouse'?'friend':d.rel;
 }
 
 function readSetup(){
@@ -10983,7 +11106,8 @@ function pickNames(focusId){
   <div class="row2"><input class="txt" id="n${i+1}" maxlength="14" value="${esc(slotName(sl,i))}" style="flex:1;min-width:120px"></div>
   <div class="row2"><label>Gender</label>${sel('g'+i,[['m','Male'],['f','Female']],sl.g)}<label>Relation</label>${sel('r'+i,rels,sl.rel)}</div>${otherBox}
   <div class="row2"><label>Age</label>${ageSel('ag'+i,'an'+i,sl.age,ageFloor(sl.p))}</div>
-  <div class="row2"><label>Personality</label>${persFieldHtml('p'+i,sl.p,sl.g)}<button class="sbtn" type="button" id="lk${i}">Look…</button><button class="sbtn" type="button" id="rk${i}">Randomize look</button></div></div>`;}).join('');
+  <div class="row2 row2-pers"><label>Personality</label>${persFieldHtml('p'+i,sl.p,sl.g)}</div>
+  <div class="row2"><button class="sbtn" type="button" id="lk${i}">Look…</button><button class="sbtn" type="button" id="rk${i}">Randomize look</button></div></div>`;}).join('');
  const noteHtml=SETUP.notes&&SETUP.notes.length?`<div class="warn">${SETUP.notes.map(n=>'⚠ '+n).join('<br>')}</div>`:'';
  const nC=SETUP.slots.length;
  const nKids=setupChildCount();const hasSp=setupHasSpouse();
@@ -10995,7 +11119,7 @@ function pickNames(focusId){
    ids.forEach(id=>{const e=$(id);if(e)e.addEventListener('change',()=>{readSetup();SETUP.slots.forEach(()=>{});pickNames();});});
    const nameIds=['n0'].concat(SETUP.slots.map((s,i)=>'n'+(i+1)));
    nameIds.forEach(id=>{const e=$(id);if(e)e.addEventListener('change',()=>{readSetup();});});
-   SETUP.slots.forEach((sl,i)=>{const b=$('lk'+i);if(b)b.addEventListener('click',()=>{readSetup();openSetupLook(i);});bindPersField('p'+i,()=>{const e=$('g'+i);return (e&&e.value)||(SETUP.slots[i]&&SETUP.slots[i].g)||'m';},(k,back)=>{readSetup();pickNames(back?('pcard'+i):('pcard'+i));});});
+   SETUP.slots.forEach((sl,i)=>{const b=$('lk'+i);if(b)b.addEventListener('click',()=>{readSetup();openSetupLook(i);});bindPersField('p'+i,()=>{const e=$('g'+i);return (e&&e.value)||(SETUP.slots[i]&&SETUP.slots[i].g)||'m';},(k,back)=>{if(!back&&k)applySetupPers(SETUP.slots[i],k);else readSetup();pickNames('pcard'+i);},{age:()=>SETUP.slots[i]&&SETUP.slots[i].age,leader:false});});
    const bl=$('lkL');if(bl)bl.addEventListener('click',()=>{readSetup();openSetupLook(-1);});
    const minus=$('psMinus'),plus=$('psPlus');
    if(minus)minus.addEventListener('click',()=>setPartySize((SETUP.nComp||SETUP.slots.length)-1));
@@ -11119,7 +11243,7 @@ function lookPicker(t,onSave,back,nav){
      else if(t.look)t.look=fitLook(t.look,g0,ageG(t));
      warn='';
      paint();
-    });
+    },{age:()=>ageNum(t),leader:()=>t.k==='leader'});
     onCh('lkR',e=>{
      const g0=gOf(t),look0=t.look?JSON.parse(JSON.stringify(t.look)):t.look,grp0=ageGroup(ageNum(t));
      applyRelationship(t,e.value,leadAge());
