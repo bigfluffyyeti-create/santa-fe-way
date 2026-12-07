@@ -15,6 +15,7 @@
 <link rel="icon" type="image/png" href="icons/icon-192.png" sizes="192x192">
 <link rel="icon" type="image/png" href="icons/icon-512.png" sizes="512x512">
 
+
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
@@ -697,8 +698,48 @@ function gOf(m){if(m&&m.g)return m.g;return (m&&(DEF_G[ak(m)]||(PDEF[ak(m)]&&PDE
 const he=m=>gOf(m)==='f'?'she':'he';
 const him=m=>gOf(m)==='f'?'her':'him';
 const His=m=>gOf(m)==='f'?'Her':'His';
+const Him=m=>gOf(m)==='f'?'Her':'Him';
 const pos=m=>gOf(m)==='f'?'her':'his';
 const refl=m=>gOf(m)==='f'?'herself':'himself';
+function cap1(s){s=String(s||'');return s?s.charAt(0).toUpperCase()+s.slice(1):s;}
+function subjKind(v){
+ if(!v)return 'a person';
+ let a=null;
+ try{if(typeof ageNum==='function')a=ageNum(v);}catch(e){}
+ if(a==null||a!==a)a=v.age!=null?v.age:(v.personAge!=null?v.personAge:99);
+ if(a<18)return 'a child';
+ const g=v.g||((v.k||v.name)&&typeof gOf==='function'?gOf(v):null);
+ return g==='f'?'a woman':g==='m'?'a man':'a person';
+}
+function fillPronouns(s,m,v){
+ let t=String(s==null?'':s);
+ if(m){
+  t=t.replace(/\{n\}/g,esc(m.name))
+   .replace(/\{He\}/g,gOf(m)==='f'?'She':'He')
+   .replace(/\{he\}/g,he(m))
+   .replace(/\{His\}/g,His(m))
+   .replace(/\{his\}/g,pos(m))
+   .replace(/\{Him\}/g,Him(m))
+   .replace(/\{him\}/g,him(m))
+   .replace(/\{himself\}/g,refl(m))
+   .replace(/\{Himself\}/g,cap1(refl(m)));
+ }
+ const sub=v!==undefined?v:(typeof G!=='undefined'&&G&&G.lastVictim)||null;
+ const g=sub?(sub.g||((sub.k||sub.arch||sub.name)&&typeof gOf==='function'?gOf(sub):null)):null;
+ const vs=g==='f'?'she':g==='m'?'he':'they';
+ const vh=g==='f'?'her':g==='m'?'him':'them';
+ const vp=g==='f'?'her':g==='m'?'his':'their';
+ const kind=subjKind(sub);
+ const Vs=g?cap1(vs):'They';
+ const Vh=g?cap1(vh):'Them';
+ const Vp=g?cap1(vp):'Their';
+ t=t.replace(/\{v\}/g,esc((sub&&sub.name)||'them'))
+  .replace(/\{vs\}/g,vs).replace(/\{Vs\}/g,Vs)
+  .replace(/\{vh\}/g,vh).replace(/\{Vh\}/g,Vh)
+  .replace(/\{vp\}/g,vp).replace(/\{Vp\}/g,Vp)
+  .replace(/\{vkind\}/g,kind).replace(/\{Vkind\}/g,cap1(kind));
+ return t;
+}
 const relOf=m=>(m&&m.rel)||(m&&m.k&&ARCH[ak(m)]?ARCH[ak(m)].rel:'friend');
 const closeOf=m=>CLOSE[relOf(m)]||.3;
 const REL_ORDER=['spouse','parent','grandparent','pibling','sibling','child','nibling','cousin','friend','hired','stranger','traveler','freed','other','enslaved','captive'];
@@ -993,7 +1034,9 @@ function fixFor(m,s,nouns){
  const a=gOf(m);
  if(a!==DEF_G[ak(m)]){
   const keep=[];
-  t=t.replace(/⟦([^⟧]*)⟧/g,(x,w)=>{keep.push(w);return '\u0001'+(keep.length-1)+'\u0002';});
+  const stash=x=>{keep.push(x);return '\u0001'+(keep.length-1)+'\u0002';};
+  t=t.replace(/⟦([^⟧]*)⟧/g,(x,w)=>stash(w));
+  t=t.replace(/\{[A-Za-z0-9]+\}/g,stash);
   t=a==='m'?maleify(t,nouns&&ak(m)==='child'?'child':false):femaleify(t,nouns);
   t=t.replace(/\u0001(\d+)\u0002/g,(x,i)=>keep[+i]);
  }
@@ -1041,29 +1084,30 @@ const KARMA_AX={mercy:4,honor:2,honest:2,loyal:2,ruthless:-5};
 const REACT={
  spouse:{helped:'Hannah gives you the smallest nod. From her, it\'s a parade.',refused:'Hannah turns her face to the hills and doesn\'t speak for a mile.',robbed:'Hannah looks at the stolen goods the way she looks at a dead fish.',cheated:'Hannah: "A man who cheats at a counter will cheat at a graveside."',leftsick:'Hannah folds her hands very tightly. "I will remember this."',tended:'Hannah says nothing, but she sits closer to you tonight.',buried:'Hannah smooths the dirt flat with her palm. She doesn\'t look up.',unburied:'Hannah keeps looking back at the place where the body lies, long after it\'s gone from sight.',cannibal:'Hannah stares at you as if at a stranger who wears your coat.',ate_no:'Hannah nods, once, tight. "No. Not that."'},
  child:{helped:'Wren: "They looked really hungry. Thank you for sharing."',refused:'Wren: "Why did we leave them?" She asks it again the next hour, and the hour after.',robbed:'Wren hides behind the water barrel and won\'t come out.',cheated:'Wren whispers: "Was that stealing?"',leftsick:'Wren: "You promised. You PROMISED." (Or maybe you didn\'t. She says you did.)',tended:'Wren sneaks you the one good peppermint she\'s been hoarding.',buried:'Wren places a small stone on the grave, then another, then eleven more.',unburied:'Wren keeps counting the graves. This one doesn\'t get a number.',cannibal:'Wren stops speaking altogether for a day.',ate_no:'Wren holds your hand tight and doesn\'t let go.'},
- elder:{helped:'Silas: "Sentimental waste of lard. ...Fine. Fine, it was decent."',refused:'Silas: "Hard, but correct. Charity feeds the buzzards."',robbed:'Silas grunts. "Back in the war we called that foraging."',cheated:'Silas barks a laugh. "Ha! You\'re finally learning."',leftsick:'Silas: "Cold choice. Proper choice. Nobody has to thank you."',tended:'Silas: "Soft. Soft as lard. ...Don\'t tell anyone I said it was right."',buried:'Silas removes his hat. The wind takes a few of his white hairs. He lets it.',unburied:'Silas: "A man should be put in the ground. I\'ll not be left like that."',cannibal:'Silas: "I\'ve seen it at Monterrey. It doesn\'t get quieter."',ate_no:'Silas: "Brave. Stupid. Brave."'},
+ elder:{helped:'Silas: "Sentimental waste of lard. ...Fine. Fine, it was decent."',refused:'Silas: "Hard, but correct. Charity feeds the buzzards."',robbed:'Silas grunts. "Back in the war we called that foraging."',cheated:'Silas barks a laugh. "Ha! You\'re finally learning."',leftsick:'Silas: "Cold choice. Proper choice. Nobody has to thank you."',tended:'Silas: "Soft. Soft as lard. ...Don\'t tell anyone I said it was right."',buried:'Silas removes his hat. The wind takes a few of his white hairs. He lets it.',unburied:'Silas: "{Vkind} should be put in the ground. I\'ll not be left like that."',cannibal:'Silas: "I\'ve seen it at Monterrey. It doesn\'t get quieter."',ate_no:'Silas: "Brave. Stupid. Brave."'},
  hand:{helped:'Cass: "Hope those people got a plan for repaying you."',refused:'Cass shrugs. "Fewer mouths. Nothing personal in it."',robbed:'Cass already has the best boots off the best corpse. "Good eye."',cheated:'Cass grins. "That\'s how it\'s done."',leftsick:'Cass looks at the road. "Smart."',tended:'Cass: "Cost us two days. Worth it, I guess. For the right person."',buried:'Cass digs without being asked. He digs well.',unburied:'Cass: "Wolves gotta eat too."',cannibal:'Cass doesn\'t flinch. "Sooner you than me. Well. Sooner you."',ate_no:'Cass looks at his boots. "I\'d have done it."'}
 };
 
 Object.assign(REACT,{
- devout:{helped:'{n}: "Inasmuch as ye have done it unto the least of these." A small, fierce smile.',refused:'{n} prays under their breath for the people left behind. It takes a long time.',robbed:'{n} will not look at the goods. "Thou shalt not," they say, and stop there.',cheated:'{n}: "The scales are an abomination when false." The wagon is quiet.',leftsick:'{n} says a verse for the one we left, loud enough that you are meant to hear it.',tended:'{n} lays a hand on your shoulder and says nothing at all. It is plenty.',buried:'{n} reads the service over the mound, steady, as if there were a congregation.',unburied:'{n}: "They should have had the words said." And says them, at a distance, to the wind.',cannibal:'{n} goes white and then very calm. "God sees this too," they say. They do not leave.',ate_no:'{n}: "Thank you." It is a whisper, and it is meant for more than you.'},
+ devout:{helped:'{n}: "Inasmuch as ye have done it unto the least of these." A small, fierce smile.',refused:'{n} prays under their breath for the people left behind. It takes a long time.',robbed:'{n} will not look at the goods. "Thou shalt not," they say, and stop there.',cheated:'{n}: "The scales are an abomination when false." The wagon is quiet.',leftsick:'{n} says a verse for the one we left, loud enough that you are meant to hear it.',tended:'{n} lays a hand on your shoulder and says nothing at all. It is plenty.',buried:'{n} reads the service over the mound, steady, as if there were a congregation.',unburied:'{n}: "{Vs} should have had the words said." And says them, at a distance, to the wind.',cannibal:'{n} goes white and then very calm. "God sees this too," they say. They do not leave.',ate_no:'{n}: "Thank you." It is a whisper, and it is meant for more than you.'},
  sunny:{helped:'{n}: "See? That\'s the way. People are good, if you give them a reason!"',refused:'{n} keeps smiling, which costs something. "We\'ll make it up to them somehow."',robbed:'{n} laughs, uncertain, then stops. "You\'re joking. Please say you\'re joking."',cheated:'{n}: "Well. Everybody has an off day." The smile does not reach the eyes.',leftsick:'{n} stops whistling. It is the first quiet mile you have ever had from them.',tended:'{n} hums all evening, and nobody tells them to stop.',buried:'{n} picks wildflowers from the ditch for the mound. There are not many.',unburied:'{n} keeps looking back. "Maybe somebody will come along and do it right."',cannibal:'{n} makes a small sound and covers their mouth. For a day they do not say a single cheerful thing.',ate_no:'{n} takes your hand and squeezes it hard. "I knew you wouldn\'t."'},
- whiner:{helped:'{n}: "Fine, fine, feed the strangers. Starve ourselves. That\'s always the plan."',refused:'{n}: "For once I agree with you, and I hate it."',robbed:'{n}: "They\'ll hang us. Mark my words. We\'ll all hang."',cheated:'{n}: "If anyone asks, I wasn\'t there. I was never there."',leftsick:'{n} says it was the right call and then says it four more times to nobody.',tended:'{n} complains about the lost day, then brings you water without being asked.',buried:'{n} gripes the whole time about the digging. They dig deeper than anyone.',unburied:'{n}: "The wolves will have them. Why does it always come to wolves?"',cannibal:'{n} shakes, quietly, for once not complaining. That is the worst of it.',ate_no:'{n}: "Well. I\'d have said the same. I\'d have thought it much louder."'},
+ whiner:{helped:'{n}: "Fine, fine, feed the strangers. Starve ourselves. That\'s always the plan."',refused:'{n}: "For once I agree with you, and I hate it."',robbed:'{n}: "They\'ll hang us. Mark my words. We\'ll all hang."',cheated:'{n}: "If anyone asks, I wasn\'t there. I was never there."',leftsick:'{n} says it was the right call and then says it four more times to nobody.',tended:'{n} complains about the lost day, then brings you water without being asked.',buried:'{n} gripes the whole time about the digging. They dig deeper than anyone.',unburied:'{n}: "The wolves will have {vh}. Why does it always come to wolves?"',cannibal:'{n} shakes, quietly, for once not complaining. That is the worst of it.',ate_no:'{n}: "Well. I\'d have said the same. I\'d have thought it much louder."'},
  brawler:{helped:'{n}: "Good. Somebody ought to." A grunt that passes for tenderness.',refused:'{n} kicks the wheel hard enough to hurt. "We should\'ve done something."',robbed:'{n} grins before thinking about it. Then thinks about it, and does not.',cheated:'{n}: "A fair fight, I understand. This was not that."',leftsick:'{n} hits a fence post, twice. Then walks on without a word.',tended:'{n}: "Costs a day. So what." The hands are clenched, gently.',buried:'{n} digs like the ground owes them money.',unburied:'{n}: "Nobody gets left like that. Nobody." The jaw works.',cannibal:'{n} stares at you, fists at their sides. Then walks off a long way to be sick.',ate_no:'{n} claps you on the back hard enough to hurt. "Good."'},
  scholar:{helped:'{n} takes notes in the margin of a book. "Charity as survival strategy," they murmur. "Fascinating. And correct."',refused:'{n}: "I\'ve been trying to build an argument for why that was right. It\'s not holding."',robbed:'{n} marks something down. "I wonder how history will describe this," they say, not kindly.',cheated:'{n}: "A very old trick. Described in the Greek texts, in fact." They don\'t say they approve.',leftsick:'{n} closes the book. "I\'m recording this, you understand. I record things."',tended:'{n} writes you a small note: "Well done." You find it in your pocket later.',buried:'{n} writes the name and the date on a flat stone, in a careful hand.',unburied:'{n}: "Someone should note where. For the family." And does, in the margin.',cannibal:'{n} stares at the page, writing nothing at all.',ate_no:'{n}: "There are things a person is not for, and that is one." Very quiet.'},
  schemer:{helped:'{n}: "Generous. Clever, too: a good name travels farther than a good wagon."',refused:'{n}: "Efficient. I\'d have haggled it down first, but efficient."',robbed:'{n} brightens, then catches it. "Well. Prudent. Very prudent."',cheated:'{n}: "Oh, that was lovely. Do it again, but let me do the talking."',leftsick:'{n} tallies something in their head. "One fewer share. I\'m not saying I like it."',tended:'{n}: "Inefficient." Then, quietly: "But I\'ll remember that, and I don\'t say that often."',buried:'{n} stands with their hat off, working out who will ask later.',unburied:'{n}: "A grave is a form of testimony. Without one, nobody has to answer for it."',cannibal:'{n} goes quite still. "Everything has a price," they whisper. "I hadn\'t known this one."',ate_no:'{n}: "I\'d have run the numbers. Then I\'d have said no too."'},
  healer:{helped:'{n} presses your hand. "That\'s all it takes, you know. The right thing doesn\'t have to be big."',refused:'{n} folds their hands, trembling. "I will carry them with me. All of them."',robbed:'{n} turns away and will not touch the goods, though we need them.',cheated:'{n}: "We\'ll heal the damage from that, in time. It will take time."',leftsick:'{n} says nothing, and does not speak to you at all for a day. The silence is thorough.',tended:'{n} brings you tea made from something they found in a ditch. It is terrible. You drink it all.',buried:'{n} washes the body gently, as if it still felt things. It is a kind of prayer.',unburied:'{n} cannot stop looking back at the place. "No one should be alone like that."',cannibal:'{n} makes the smallest sound you have ever heard a person make. "No," they whisper.',ate_no:'{n} weeps with relief, silently, and thanks you afterward for something you did not do.'},
- haunted:{helped:'{n}: "I left a man like that in Monterrey. Seeing you stop... that helps."',refused:'{n} watches the people shrink behind us. "There are enough ghosts," they say. "Add this one to the list."',robbed:'{n} stares at the stolen goods. "I did that once. Don\'t ask what it cost."',cheated:'{n} says nothing. The hand is on the rifle, though. Not for you.',leftsick:'{n}: "I\'ve done that. Seen that. It doesn\'t get lighter for the doing."',tended:'{n} sits by you long after the others sleep. No words. It\'s the best company of the night.',buried:'{n} salutes the mound, quick and stiff, and does not explain why.',unburied:'{n}: "Leave them out and they walk. I\'ve seen it." And is not joking.',cannibal:'{n} says very quietly: "Monterrey." Nothing else. The word explains enough.',ate_no:'{n}: "Good man. Good... person." A long, shaky breath.'}
+ haunted:{helped:'{n}: "I left a man like that in Monterrey. Seeing you stop... that helps."',refused:'{n} watches the people shrink behind us. "There are enough ghosts," they say. "Add this one to the list."',robbed:'{n} stares at the stolen goods. "I did that once. Don\'t ask what it cost."',cheated:'{n} says nothing. The hand is on the rifle, though. Not for you.',leftsick:'{n}: "I\'ve done that. Seen that. It doesn\'t get lighter for the doing."',tended:'{n} sits by you long after the others sleep. No words. It\'s the best company of the night.',buried:'{n} salutes the mound, quick and stiff, and does not explain why.',unburied:'{n}: "Leave {vh} out and {vs} will walk. I\'ve seen it." And is not joking.',cannibal:'{n} says very quietly: "Monterrey." Nothing else. The word explains enough.',ate_no:'{n}: "Good man. Good... person." A long, shaky breath.'}
 });
 /* moral(axis, magnitude, tag): everybody notices, in their own way */
-function moral(axis,mag,tag){
+function moral(axis,mag,tag,subj){
  G.karma=clamp(G.karma+KARMA_AX[axis]*mag,-100,100);
  const out=[];
+ const v=subj||(G&&G.lastVictim)||null;
  npcs().forEach(m=>{
   const p=((PDEF[ak(m)]||{}).pref||{})[axis]||0;
   const d=p*mag*1.6;
   m.tr=clamp(m.tr+d,0,100);
-  if(REACT[ak(m)]&&REACT[ak(m)][tag]){let t=REACT[ak(m)][tag];const def=PDEF[ak(m)];t=fixFor(m,t,false).replace(/\{n\}/g,esc(m.name));[def.dflt,def.dfltM,def.dfltF].forEach(d=>{if(d)t=t.split(d).join(esc(m.name));});out.push({m:m,d:Math.abs(d),t:t});}
+  if(REACT[ak(m)]&&REACT[ak(m)][tag]){let t=REACT[ak(m)][tag];const def=PDEF[ak(m)]||{};t=fixFor(m,t,false);t=typeof fillPronouns==='function'?fillPronouns(t,m,v):t.replace(/\{n\}/g,esc(m.name));[def.dflt,def.dfltM,def.dfltF].forEach(d=>{if(d)t=t.split(d).join(esc(m.name));});out.push({m:m,d:Math.abs(d),t:t});}
  });
  out.sort((a,b)=>b.d-a.d);
  return out.slice(0,2).map(o=>`<p class="q">${o.t}</p>`).join('');
@@ -1509,7 +1553,7 @@ function checkCrises(){
   if(w.length)Q.push(()=>evRefuse(pickOne(w)));
  }
  // mutiny
- const low=npcs().filter(m=>!isLoyal(m)&&!isAfraid(m)&&!isSubmissive(m)&&m.tr<(flag('killedMember')?30:20));
+ const low=npcs().filter(m=>!isLoyal(m)&&!isAfraid(m)&&!isSubmissive(m)&&ageNum(m)>=18&&!(typeof isKid==='function'&&isKid(m))&&m.tr<(flag('killedMember')?30:20));
  if(low.length>=2&&!G.flags.mutinyWarned&&G.day>10){setf('mutinyWarned');Q.push(()=>evMutiny());}
  else if(low.length>=2&&G.flags.mutinyWarned&&chance(.08)&&G.day-(G.flags.mutinyDay||0)>6){Q.push(()=>evMutiny());}
  // sick choice
@@ -3272,7 +3316,7 @@ const CONF={
   leftSick:`"You left {v}," {n} whispers. "You said nobody gets left. I can't remember if you said it, but I remember it."`,
   robbed:`"That wasn't ours," {n} says. "{ma} says stealing is how you get things you'll pay for later."`,
   refusedStrangers:`"The little girl on the road," {n} says. "⟦She⟧ had a shoe on one foot. I think about her shoe."`,
-  noBurial:`"Nobody said any words over them," {n} says. "That means they might still be wandering. Isn't that what it means?"`,
+  noBurial:`"Nobody said any words over {vh}," {n} says. "That means {vs} might still be wandering. Isn't that what it means?"`,
   killedMember:`{n} swallows. "You killed {v}. I saw. I don't know where to put that."`,
   abandonedMember:`"You left {v} behind," {n} says, very small. "Are they still waiting?"`
  },
@@ -3281,7 +3325,7 @@ const CONF={
   leftSick:`"I told you what I'd do," says {n}. "I didn't say I'd enjoy watching you leave {v}. Hard choice. Hard to look at."`,
   robbed:`{n} spits. "Foraging. Aye. But we made them hate us for the next wagon train. You've got a long road to be hated on."`,
   refusedStrangers:`{n} says, "Hard, but I've done it. You'll find, though, that those faces turn up in the dark whether you were right or wrong."`,
-  noBurial:`"Left him lying," {n} growls. "I told you what I wanted done with me. Remember it."`,
+  noBurial:`"Left {vh} lying," {n} growls. "I told you what I wanted done with me. Remember it."`,
   killedMember:`{n} plants the butt of {his} stick. "You killed {v}. I've seen killing. I know the difference between necessity and a decision you will have to keep."`,
   abandonedMember:`{n} grunts. "You put {v} off and drove on. Don't dress it up. I want a straight account."`
  },
@@ -3352,15 +3396,19 @@ const CONF_WANT_LINE={
  compensation:'I want something back for it — money, a gift, some proof you know it cost someone.',
  leave:'I want to leave this wagon, unless you can give me a reason to stay.'
 };
+function confPerson(n){
+ if(!n||n==='them'||n==='someone'||!G||!G.members)return null;
+ return G.members.find(x=>x&&x.name===n)||null;
+}
 function confVictim(topic){
  const v=G&&G.lastVictim;
- if(v&&v.name&&v.name!=='them')return v;
- if(topic==='killedMember'&&G&&G.graves&&G.graves.length){const g=G.graves[G.graves.length-1];return {name:g.name||'someone',g:'m'};}
- if(topic==='soldMember'&&G&&G.sold&&G.sold.length){const s=G.sold[G.sold.length-1];return {name:s.name||'someone',g:s.g||'m'};}
+ if(v&&v.name&&v.name!=='them'&&v.name!=='someone')return v;
+ if(topic==='killedMember'&&G&&G.graves&&G.graves.length){const g=G.graves[G.graves.length-1];const p=confPerson(g.name);return p?{name:p.name,g:gOf(p),age:ageNum(p),rel:relOf(p)}:{name:g.name||'someone'};}
+ if(topic==='soldMember'&&G&&G.sold&&G.sold.length){const s=G.sold[G.sold.length-1];const p=confPerson(s.name);return p?{name:p.name,g:gOf(p),age:ageNum(p),rel:relOf(p)}:{name:s.name||'someone',g:s.g};}
  if((topic==='captiveTaken')&&typeof livingCaptives==='function'){const c=livingCaptives()[0];if(c)return c;}
  if((topic==='cannibal'||topic==='desperateUsed')&&G&&G.lastCannibal)return G.lastCannibal;
  if((topic==='cannibal'||topic==='desperateUsed')&&G&&G.corpse&&G.corpse.name)return G.corpse;
- return {name:'someone',g:'m'};
+ return {name:'someone'};
 }
 function confrontationLive(topic){
  const f=(G&&G.flags)||{};
@@ -3387,6 +3435,7 @@ function confrontationTopic(m){
  return null;
 }
 function confWant(m,topic){
+ if(typeof isKid==='function'?isKid(m):ageNum(m)<18)return 'reassurance';
  const p=ak(m);
  if(p==='child'||p==='littlegirl'||p==='littleboy'||p==='orphan'||p==='sunny')return 'reassurance';
  if(p==='brawler'||p==='zealot')return (topic==='struckMember'||topic==='killedMember'||topic==='threatened')?'revenge':'apology';
@@ -3399,9 +3448,10 @@ function confWant(m,topic){
 }
 function confFill(t,m,v){
  v=v||confVictim();
- t=String(t||'');
- t=t.replace(/\{n\}/g,esc(m.name)).replace(/\{ma\}/g,typeof MA==='function'?MA():'Ma').replace(/\{v\}/g,esc((v&&v.name)||'someone')).replace(/\{vh\}/g,(v&&v.g)==='f'?'her':'him').replace(/\{vs\}/g,(v&&v.g)==='f'?'she':'he').replace(/\{his\}/g,pos(m)).replace(/\{He\}/g,(typeof He_==='function'?He_(m):(gOf(m)==='f'?'She':'He'))).replace(/\{he\}/g,he(m));
- return relFix(m,fixFor(m,t,true));
+ t=fixFor(m,String(t||''),true);
+ t=typeof fillPronouns==='function'?fillPronouns(t,m,v):t;
+ t=t.replace(/\{ma\}/g,typeof MA==='function'?MA():'Ma');
+ return relFix(m,t);
 }
 function confText(m,topic){
  const v=confVictim(topic);
@@ -3422,6 +3472,96 @@ function confCanPay(){
  for(let i=0;i<keys.length;i++){const k=keys[i];if((typeof isInf==='function'&&isInf(k))||(G[k]||0)>0)return k;}
  return null;
 }
+
+function isLeadersChild(m){
+ if(!m||(typeof isKid==='function'? !isKid(m):ageNum(m)>=18))return false;
+ const r=relOf(m);
+ return r==='child'||m.k==='child';
+}
+function livingOtherParent(){
+ const s=(typeof spouseM==='function'?spouseM():null)||((G&&G.members||[]).find(x=>x&&relOf(x)==='spouse'));
+ return (s&&s.st==='ok')?s:null;
+}
+function otherParentCall(ma){
+ if(!ma)return '';
+ return gOf(ma)==='f'?'Mama':'Papa';
+}
+function kidVocative(m){
+ const r=relOf(m);
+ if(r==='child'||r==='nibling'||r==='sibling'||r==='cousin')return typeof callLeader==='function'?callLeader(m):(gOf(lead())==='f'?'Mama':'Papa');
+ const L=typeof lead==='function'?lead():null;
+ return (L&&L.name)?esc(L.name):'you';
+}
+const CONF_KID_HEAVY={killedMember:1,abandonedMember:1,cannibal:1,leftSick:1,struckMember:1,soldMember:1,threatened:1,desperateUsed:1,captiveTaken:1};
+const CONF_KID_YOUNG={
+ killedMember:`{n} has been crying. "{you}... why did {v} have to die? Are you going to hurt somebody else?"`,
+ abandonedMember:`{n} twists a sleeve in {his} hands. "{you}, you left {v}. Is {vs} still waiting? Can we go back?"`,
+ cannibal:`{n} will not look at the pot. "{you}, I don't want to talk about supper. I want it to be like it was. Can it be like it was?"`,
+ leftSick:`"{you}," {n} whispers, "you left {v}. You said people stay. Or I thought you did. I'm scared."`,
+ robbed:`{n} looks at the things in the wagon. "{you}, was that stealing? It felt like a bad thing."`,
+ refusedStrangers:`"{you}, they looked hungry. The little one had one shoe. Why didn't we help?"`,
+ noBurial:`{n} keeps looking back down the road. "{you}, is {v} cold? Can we go back and say the words?"`,
+ turnedInHand:`"{you}, they took {v} away. {Vs} looked so scared. Why did you let them?"`,
+ abandoned:`{n} looks for the old wagon that is not there. "{you}, I miss it. Did we have to leave it?"`,
+ brokePromise:`"{you}, you promised. You PROMISED. Why do grown-ups say that if it isn't true?"`,
+ struckMember:`{n}'s voice is very small. "You hit {v}. I saw. I don't want anyone to get hit. Please don't."`,
+ soldMember:`{n} is crying. "You let those people take {v}. I don't understand. Are we going to get {vh} back?"`,
+ captiveTaken:`"{you}, {v} doesn't want to be here. {Vs} looks afraid. Can {vs} go, if {vs} wants?"`,
+ cutRations:`"{you}, somebody's supper was little on purpose. It felt mean. Was it mean?"`,
+ desperateUsed:`{n} will not come near the fire. "{you}, I don't want to know what we ate. I want you to say we won't do it again."`,
+ insulted:`"{you}, you said something mean to {v}. It made my stomach feel wrong. Can you take it back?"`,
+ threatened:`{n} hides a little behind the wheel. "You scared {v} on purpose. I don't like it when you look like that."`
+};
+const CONF_KID_TEEN={
+ killedMember:`{n} looks at you, then at the ground. "{v} is dead, and you did it. I keep waiting for it to make sense. It doesn't." A pause. "Don't tell me I wouldn't understand."`,
+ abandonedMember:`{n}'s mouth is tight. "You left {v}. I heard {vh} call after the wagon. I am not going to pretend I didn't."`,
+ cannibal:`{n} speaks to {his} hands. "I know what we did. I am not a baby. I just... I need you not to talk about it like it was nothing."`,
+ leftSick:`"You left {v} behind," says {n}, too evenly. "I keep thinking it could have been me."`,
+ robbed:`{n} shrugs, not meaning it. "We took what wasn't ours. You can call it whatever you want. I know what it was."`,
+ refusedStrangers:`{n} kicks at the dirt. "They needed help. We had some. We said no. I don't like who that makes us."`,
+ noBurial:`"{v} didn't even get the words," says {n}. "That sits wrong with me. It should sit wrong with you too."`,
+ turnedInHand:`{n} will not come closer. "You turned {v} in. For money. I don't know how to look at you today."`,
+ abandoned:`{n} looks down the empty road. "We left the wagon. I keep looking back. I wish I didn't."`,
+ brokePromise:`{n} laughs once, without humor. "You promised. I believed you. I feel stupid for that, and I hate feeling stupid."`,
+ struckMember:`{n} stands very straight, like someone practicing not to cry. "You hit {v}. In front of us. Don't ask me to be all right with that."`,
+ soldMember:`{n} swallows. "You let them take {v} for money. I heard enough. I don't want to be the kind of family that does that."`,
+ captiveTaken:`{n} glances toward where {v} is and back. "{Vs} didn't ask to be here. I can see {vh} is afraid. I need you to be careful with {vh}."`,
+ cutRations:`{n} folds {his} arms. "Somebody went hungry on purpose. I noticed. I was not supposed to, maybe. I did."`,
+ desperateUsed:`{n} is pale. "I know what was in the pot. Don't make me say it. Just... be different, after this."`,
+ insulted:`{n} winces. "You went after {v} with words, in front of everyone. It was ugly. I wish you hadn't."`,
+ threatened:`{n} keeps a little distance. "You threatened {v}. I saw how {vs} looked. I don't want to be afraid of you too."`
+};
+function confKidFill(t,m,v){
+ t=String(t||'').replace(/\{you\}/g,kidVocative(m));
+ return confFill(t,m,v);
+}
+function confKidTitle(m,topic){
+ const teen=ageG(m)==='teen';
+ if(!teen&&CONF_KID_HEAVY[topic])return esc(m.name)+' Is Frightened';
+ return esc(m.name)+' Comes to You';
+}
+function confKidIntro(m){
+ if(ageG(m)==='teen')return `<p>${nm(m)} finds you by the wagon. ${he(m)==='she'?'She':'He'} does not quite look at you.</p>`;
+ return `<p>${nm(m)} comes to you by the wagon, small and frightened, and waits until you look at ${him(m)}.</p>`;
+}
+function confKidText(m,topic){
+ const v=confVictim(topic);
+ const pool=ageG(m)==='teen'?CONF_KID_TEEN:CONF_KID_YOUNG;
+ const t=pool[topic]||CONF_KID_YOUNG.brokePromise;
+ return confKidIntro(m)+`<p class="q">${confKidFill(t,m,v)}</p>`;
+}
+function confKidAfter(m,how){
+ const teen=ageG(m)==='teen';
+ const He=he(m)==='she'?'She':'He';
+ const ma=livingOtherParent();
+ const maN=ma?otherParentCall(ma):(teen?'someone else':'Mama');
+ if(how==='sorry')return teen?`${nm(m)} lets you sit there. After a time ${he(m)} nods, once, and some of the tightness leaves ${pos(m)} shoulders. "Thanks. I... thanks."`:`${nm(m)} leans into you and cries for a while, then less. ${He} wipes ${pos(m)} face on your sleeve. "Okay," ${he(m)} whispers. "Okay."`;
+ if(how==='defend')return teen?`${nm(m)} hears you out, arms folded. "I still don't like it," ${he(m)} says. "But at least you didn't pretend I was too young to be told."`:`${nm(m)} listens, frowning, then nods a little. ${He} does not look sure, but ${he(m)} takes your hand.`;
+ if(how==='promise')return teen?`${nm(m)} studies you. "All right. I'll remember you said that. Please mean it."`:`${nm(m)} searches your face. "You promise? For real?" When you say it, ${he(m)} breathes out, shaky, and stays close.`;
+ if(how==='sendma')return teen?`${nm(m)} goes to ${maN}, jaw set. ${He} wanted you, first. ${He} will take what comfort ${he(m)} can.`:`You send ${nm(m)} to ${maN}. ${nm(m)} goes, looking back once, and ${maN} takes ${him(m)} in without making a speech of it.`;
+ return teen?`${nm(m)} stares at you, then looks away. "Fine," ${he(m)} says, and it is not fine. ${He} leaves you the space.`:`${nm(m)} goes very quiet. ${He} nods, as if being told, and walks away with ${pos(m)} chin tucked down. It will sit in ${him(m)} a long time.`;
+}
+
 function evConfront(m,topic,back){
  back=back||next;
  if(!m||m.st!=='ok'||m.k==='leader')return back();
@@ -3433,6 +3573,18 @@ function evConfront(m,topic,back){
  const pref=(PDEF[ak(m)]&&PDEF[ak(m)].pref)||{};
  const ruth=(pref.ruthless||0)>0;
  const want=confWant(m,topic);
+ if(typeof isKid==='function'?isKid(m):ageNum(m)<18){
+  const ma=livingOtherParent();
+  const opts=[
+   {t:ageG(m)==='teen'?`Sit with ${esc(m.name)} and try to comfort ${him(m)}`:`Hold ${esc(m.name)} and comfort ${him(m)}`,f:()=>confOut(m,'sorry',false,back,want,topic)},
+   {t:'Explain gently',f:()=>confOut(m,'defend',false,back,want,topic)},
+   {t:"Promise it won't happen again",f:()=>confOut(m,'promise',false,back,want,topic)}
+  ];
+  if(ma)opts.push({t:`Send ${esc(m.name)} to ${otherParentCall(ma)}`,f:()=>confOut(m,'sendma',false,back,want,topic)});
+  opts.push({t:`Tell ${esc(m.name)} to hush`,cls:'red',f:()=>confOut(m,'silent',false,back,want,topic)});
+  show({title:confKidTitle(m,topic),art:'camp',html:confKidText(m,topic),opts:opts});
+  return;
+ }
  const html=`<p>${nm(m)} corners you by the wagon, away from the others.</p>${confText(m,topic)}`;
  const pay=confCanPay();
  show({title:`${esc(m.name)} Confronts You`,art:'camp',html:html,opts:[
@@ -3464,6 +3616,7 @@ function confEscalate(m,how){
 }
 function confOut(m,how,ruth,back,want,topic,pay){
  let t='',extra='';
+ const kid=typeof isKid==='function'?isKid(m):ageNum(m)<18;
  want=want||confWant(m,topic);
  if(how==='sorry'){
   const hit=want==='apology'?12:want==='revenge'?3:7;
@@ -3472,9 +3625,8 @@ function confOut(m,how,ruth,back,want,topic,pay){
   G.karma=clamp(G.karma+2,-100,100);
   t=(typeof apologyLine==='function'?apologyLine(m,topic,want):(`${nm(m)} breathes out slowly. "I needed to hear you say it."`));
  }else if(how==='defend'){
-  m.tr=clamp(m.tr+(ruth?5:(want==='apology'?-6:-4)),0,100);
-  if(!ruth)m.mor=clamp(m.mor-2,0,100);
-  t=ruth?`${nm(m)} nods. "Aye. That's the math of it."`:`${nm(m)}'s mouth goes thin. "Necessary. I'll try to remember that when it's me."`;
+  if(kid){m.tr=clamp(m.tr+2,0,100);t='';}
+  else{m.tr=clamp(m.tr+(ruth?5:(want==='apology'?-6:-4)),0,100);if(!ruth)m.mor=clamp(m.mor-2,0,100);t=ruth?`${nm(m)} nods. "Aye. That's the math of it."`:`${nm(m)}'s mouth goes thin. "Necessary. I'll try to remember that when it's me."`;}
  }else if(how==='promise'){
   m.confrontPromise=G.day;
   if(typeof setf==='function')setf('confrontPromise_'+m.k);
@@ -3482,6 +3634,10 @@ function confOut(m,how,ruth,back,want,topic,pay){
   m.tr=clamp(m.tr+hit,0,100);
   m.mor=clamp(m.mor+(want==='reassurance'?4:2),0,100);
   t=`${nm(m)} studies you. "Your word, then. I will keep it, and I will notice if you don't."`;
+ }else if(how==='sendma'){
+  m.tr=clamp(m.tr+4,0,100);
+  m.mor=clamp(m.mor+2,0,100);
+  t='';
  }else if(how==='silent'){
   m.tr=clamp(m.tr-(want==='leave'?8:5),0,100);
   m.mor=clamp(m.mor-3,0,100);
@@ -3505,6 +3661,7 @@ function confOut(m,how,ruth,back,want,topic,pay){
   extra=confEscalate(m,'threat');
   t=`${nm(m)} goes still. "Understood," ${he(m)} says, the way a door says it, closing.`;
  }
+ if(kid)t=confKidAfter(m,how);
  show({title:'Aftermath',art:'camp',html:`<p class="q">${t}</p>${extra||''}`,opts:[{t:'Continue',f:back}]});
 }
 
@@ -3532,7 +3689,7 @@ function talkTo(k,page,said,ask){
   o.push({t:'Apologize for how things have gone',f:()=>{m.tr=clamp(m.tr+5,0,100);m.mor=clamp(m.mor+1,0,100);show({title:'An Apology',art:'camp',html:`<p class="q">${nm(m)} does not answer. But ${he(m)} doesn't leave either.</p>`,opts:[cont('Continue',()=>talkTo(k))]});}});
  }else{
   const pc=pendingConf(m);
-  if(pc)o.push({t:'Bring up what happened',cls:'red',f:()=>evConfront(m,pc,()=>talkTo(k))});
+  if(pc)o.push({t:(typeof isKid==='function'&&isKid(m)?`Talk with ${esc(m.name)} about what happened`:'Bring up what happened'),cls:'red',f:()=>evConfront(m,pc,()=>talkTo(k))});
   const PG=6,pages=Math.max(1,Math.ceil(topics.length/PG));page=Math.min(page||0,pages-1);
   topics.slice(page*PG,page*PG+PG).forEach(tp=>o.push({t:relFix(m,fixFor(m,tk(m,tp.title),true)),isnew:!tp.rep&&!m.said[tp.id],f:()=>openTopic(m,tp)}));
   if(pages>1)o.push({t:`More to talk about… <span class="dim">(page ${page+1} of ${pages})</span>`,f:()=>talkTo(k,(page+1)%pages)});
@@ -4139,19 +4296,21 @@ function burialScene(m){
 function doBury(m,how){
  const d=m.death;
  d.body=how;
+ if(typeof noteVictim==='function')noteVictim(m,'burial');
+ else G.lastVictim={name:m.name,g:gOf(m),rel:relOf(m),kind:'burial',age:ageNum(m)};
  if(how==='proper'){
   d.buriedMi=Math.round(G.miles);
-  let t=moral('honor',2,'buried');
+  let t=moral('honor',2,'buried',m);
   adjAll('mor',4);
   if(m.k==='elder'&&flag('silasBurial')){adjNpc('tr',3);}
   advanceDay(false);
   S('A Proper Burial','grave',`<p>You spend the day on it: the digging, the words, the squared marker. It takes longer than it should and it feels like not enough.</p>${t}<p class="dim">(A day passes.)</p>`,[{t:'Carve an epitaph',f:()=>epitaphScene(m)}]);
  }else if(how==='shallow'){
-  let t=moral('honor',-1,'buried');
+  let t=moral('honor',-1,'buried',m);
   S('A Shallow Grave','grave',`<p>You get the body down below the reach of the crows, if not the wolves. A rock, a prayer shorter than the grave. Then the oxen and the road.</p>${t}`,[{t:'Carve a few words on the board',f:()=>epitaphScene(m)}]);
  }else if(how==='leave'){
   setf('noBurial');
-  let t=moral('honor',-3,'unburied');
+  let t=moral('honor',-3,'unburied',m);
   if(m.k==='elder'&&flag('silasBurial')){adjNpc('tr',-4);}
   log(`${m.name} was left unburied ${placeName()}.`);
   G.graves.push({mi:Math.round(G.miles),name:m.name,epi:'(no marker)',day:G.day,cause:d.cause});
@@ -4159,7 +4318,7 @@ function doBury(m,how){
  }else{
   G.corpse={who:m.k,name:m.name,age:0,personAge:ageNum(m),alive:true};
   setf('keptBody');
-  let t=moral('ruthless',1,'unburied');
+  let t=moral('ruthless',1,'unburied',m);
   adjNpc('mor',-6);
   S('Wagon-bound','dark',`<p>${nm(m)} stays in the wagon, wrapped in a quilt. Nobody sits near the back. Nobody mentions why you didn't stop. ${isOk('hand')?`${nm(npc('hand'))} looks at the quilt for a long time, then looks away, then looks again.`:''}</p>${t}`,[cont()]);
  }
@@ -4274,7 +4433,7 @@ function leaveBehind(m){
  m.st='left';m.left={day:G.day,place:placeName(),surv:chance(.5)};
  G.food=Math.max(0,G.food-30);G.meds=Math.max(0,G.meds-1);
  setf('leftSick');
- let t=moral('loyal',-3,'leftsick');
+ let t=moral('loyal',-3,'leftsick',m);
  G.karma=clamp(G.karma-4,-100,100);
  let extra='';
  if(flag('noLeave')&&m.k!=='child'){setf('brokePromise');extra=`<p class="q">You can feel the promise you made to ${nk('child')} come loose in your chest.</p>`;}
@@ -4323,7 +4482,7 @@ function evRefuse(m){
  ]);
 }
 function evMutiny(){
- const low=npcs().filter(m=>!isLoyal(m)&&!isAfraid(m)&&!isSubmissive(m)&&m.tr<20);
+ const low=npcs().filter(m=>!isLoyal(m)&&!isAfraid(m)&&!isSubmissive(m)&&m.tr<20&&ageNum(m)>=18&&!(typeof isKid==='function'&&isKid(m)));
  if(low.length<2)return next();
  setf('mutinyWarned');G.flags.mutinyDay=G.day;
  const names=low.map(m=>nm(m)).join(' and ');
@@ -4867,7 +5026,7 @@ function evLostChild(){
  S('Missing','dark',`<p>${nm(c)} is not in the wagon. Not behind it. Not by the water barrel. She was here a moment ago, and the prairie has no memory of what that means.</p>`,[
   {t:'Search for her yourself (a day)',f:()=>{advanceDay(false);findChild(c,.8);}},
   {t:'Send '+(isOk('hand')?esc(npc('hand').name):'nobody')+' to track her',dis:!isOk('hand'),f:()=>{const h=npc('hand');advanceDay(false);h.tr=clamp(h.tr+(h.tr>35?3:0),0,100);findChild(c,h.tr>=30?.93:.6);}},
-  {t:'Keep moving. She\'ll find the wagon.',cls:'red',f:()=>{moral('loyal',-3,'leftsick');adjNpc('tr',-4);advanceDay(false);findChild(c,.55,true);}}
+  {t:'Keep moving. She\'ll find the wagon.',cls:'red',f:()=>{moral('loyal',-3,'leftsick',c);adjNpc('tr',-4);advanceDay(false);findChild(c,.55,true);}}
  ]);
 }
 function findChild(c,p,cold){
@@ -4973,11 +5132,9 @@ function evThief(){
 const rationDays=()=>{const n=Math.max(1,people()*(RATIONS[G.ration]||RATIONS.meager).lb);return String(Math.max(0,Math.round(G.food/n)));};
 function othName(m,i){const l=G.members.filter(x=>x!==m&&x.st==='ok'&&x.k!=='leader');const x=l[(portHash(m.name||'')+i)%Math.max(1,l.length)];return x?callName(x):'the others';}
 const He_x=m=>gOf(m)==='f'?'She':'He';
-function tk(m,s){
- const v=G.lastVictim||{name:'them',g:'m'};
- return String(s).replace(/\{n\}/g,esc(m.name)).replace(/\{He\}/g,He_x(m)).replace(/\{he\}/g,he(m)).replace(/\{his\}/g,pos(m)).replace(/\{him\}/g,him(m))
-  .replace(/\{rel\}/g,relNoun(m)).replace(/\{you\}/g,callLeader(m)).replace(/\{ma\}/g,MA()).replace(/\{v\}/g,esc(v.name)).replace(/\{vh\}/g,v.g==='f'?'her':'him').replace(/\{vs\}/g,v.g==='f'?'she':'he')
-  .replace(/\{himself\}/g,refl(m)).replace(/\{Himself\}/g,refl(m).charAt(0).toUpperCase()+refl(m).slice(1)).replace(/\{age\}/g,ageWord(m)).replace(/\{days\}/g,rationDays()).replace(/\{o\}/g,othName(m,0)).replace(/\{o2\}/g,othName(m,1)).replace(/\{el\}/g,callK('elder')).replace(/\{st\}/g,callK('spouse')).replace(/\{an\}/g,callK('child')).replace(/\{dr\}/g,callK('hand'));
+function tk(m,s,v){
+ let t=typeof fillPronouns==='function'?fillPronouns(s,m,v):String(s);
+ return t.replace(/\{rel\}/g,relNoun(m)).replace(/\{you\}/g,callLeader(m)).replace(/\{ma\}/g,MA()).replace(/\{age\}/g,ageWord(m)).replace(/\{days\}/g,rationDays()).replace(/\{o\}/g,othName(m,0)).replace(/\{o2\}/g,othName(m,1)).replace(/\{el\}/g,callK('elder')).replace(/\{st\}/g,callK('spouse')).replace(/\{an\}/g,callK('child')).replace(/\{dr\}/g,callK('hand'));
 }
 const qq=s=>m=>Q_(tk(m,s));
 /* compact topic builder: Tp(k,id,title,cond,start,[[label,fx,reply,cond?],...],rep,only)
@@ -6046,15 +6203,15 @@ const XREACT={
  zealot:{helped:'{n}: "A right thing, done in the open. I will remember it without making a sermon of you, if I can."',refused:'{n} looks at you as at a verse that has come out hard. "I will pray. I will also be angry, which I will also take to prayer."',robbed:'{n}: "Thou shalt not. I can say it in plainer English if you prefer. We should not have."',cheated:'{n}: "A little wrong in the ledger is still a wrong."',leftsick:'{n}\'s voice is tight. "That was not judgment. That was abandonment. I will not dress it up."',tended:'{n} nods. "This is the work. This, more than talk."',buried:'{n} says a short, honest prayer, and does not make it a show.',unburied:'{n}: "The dead are not a mess to be left. We will answer for this."',cannibal:'{n} is very quiet. "I have no blessing for this, and I will not invent one."',ate_no:'{n} bows his head. "A hard mercy. I am glad of it."'},
  dreamer:{helped:'{n} looks as if the story had, for a page, gone right. "I will write that down. I will write it kindly, and also truly."',refused:'{n}\'s face falls. "I had hoped we were the other kind of people. I can still hope. It will be harder."',robbed:'{n}: "That is not the chapter I packed for."',cheated:'{n} looks pained. "Don\'t. It smudges everything."',leftsick:'{n}: "We don\'t leave someone mid-sentence. We don\'t."',tended:'{n} squeezes a hand, or would like to. "Yes. This is the story I wanted us to be in."',buried:'{n} finds a word that is almost enough, and sets a stone as if it were a period.',unburied:'{n} cannot make it pretty, and does not try. "This will stay."',cannibal:'{n} looks much older. "I don\'t want this in the book, and I will have to put it in."',ate_no:'{n} nods, wet-eyed. "Thank you for keeping us in a story I can still bear."'},
  paranoid:{helped:'{n} watches the helped people leave, then you. "I did not expect it. I have added it to the list, in the good column. The good column is short."',refused:'{n}: "I said they might be a problem later. I did not say leave them. That is a different list."',robbed:'{n} is grimly unsurprised, and angrier for being right. "There. That is the wagon I was afraid we were."',cheated:'{n}: "A tell. I saw it. Don\'t do it again where I can see it, which is everywhere."',leftsick:'{n}: "People remember being left. I remember. They will too."',tended:'{n} nods, grudging and sincere. "All right. That was correct."',buried:'{n} helps, efficiently, and does not comment on the obvious.',unburied:'{n}: "A body left is a message. I don\'t like the message."',cannibal:'{n} looks at everyone as if they had all grown a second face. "I will not pretend I am not watching you now."',ate_no:'{n}: "Good. I can live with hungry. I was not sure I could live with the other."'},
- giant:{helped:'{n} looks proud, in a shy way. "That was the right size of thing to do."',refused:'{n} is unhappy, and large in the unhappiness. "I could have carried something to them. You didn\'t ask."',robbed:'{n} clenches a hand and then makes it open. "I don\'t like us like this."',cheated:'{n}: "Don\'t. It is a small wrong that makes a room feel smaller."',leftsick:'{n}: "I could have carried them. You should have let me try."',tended:'{n} nods, gentle. "Yes. This is the work I wanted."',buried:'{n} digs carefully, as if the ground could still be hurt.',unburied:'{n} looks back until he cannot. "That is not care. I wanted us to be careful."',cannibal:'{n} is sick, and then quiet, and then still here, which is not the same as being all right.',ate_no:'{n} lets out a breath that shakes. "Thank you. I could not have... I am glad we did not."'},
+ giant:{helped:'{n} looks proud, in a shy way. "That was the right size of thing to do."',refused:'{n} is unhappy, and large in the unhappiness. "I could have carried something to them. You didn\'t ask."',robbed:'{n} clenches a hand and then makes it open. "I don\'t like us like this."',cheated:'{n}: "Don\'t. It is a small wrong that makes a room feel smaller."',leftsick:'{n}: "I could have carried {vh}. You should have let me try."',tended:'{n} nods, gentle. "Yes. This is the work I wanted."',buried:'{n} digs carefully, as if the ground could still be hurt.',unburied:'{n} looks back until he cannot. "That is not care. I wanted us to be careful."',cannibal:'{n} is sick, and then quiet, and then still here, which is not the same as being all right.',ate_no:'{n} lets out a breath that shakes. "Thank you. I could not have... I am glad we did not."'},
  liar:{helped:'{n} smiles, and for once it reaches the eyes. "A true kindness. I will try not to make a story of it that is better than it was. It was already good."',refused:'{n}: "Cold, and not even artful. I had hoped we had more style, or more heart."',robbed:'{n} grimaces. "That is a poor trick. I know a poor trick when I see one. I have sold them."',cheated:'{n}: "Don\'t. I would like, for a change, to be the least honest person in a decent room."',leftsick:'{n} has no line ready. "That was ugly. I have done ugly things. I still know the word."',tended:'{n} nods. "Keep being that person. It makes it harder for me to be the other one."',buried:'{n} is quiet, and does not invent a eulogy he did not earn the right to say.',unburied:'{n}: "We should have done better. I say that as an expert in not doing better."',cannibal:'{n} has no story that will cover this, and does not try.',ate_no:'{n}: "Good. Some lines I would rather not cross, even I."'},
  scout:{helped:'{n} nods, once. "Right thing. The country is hard enough without us adding to it."',refused:'{n}: "Hard. I have made that call. I still don\'t love seeing it."',robbed:'{n} looks at you as at a bad track. "We can go that way. It does not lead where decent people want to camp."',cheated:'{n}: "Don\'t. A short gain and a long shadow."',leftsick:'{n}: "I have left a man. I have also gone back. You didn\'t go back."',tended:'{n}: "Good. Keep doing the work that doesn\'t show on a map."',buried:'{n} does it properly, without a speech.',unburied:'{n}: "Mark it at least. The country should not have to keep our mess."',cannibal:'{n} is silent a long time. "I have been hungry. I have not been that."',ate_no:'{n} nods. "Correct. We will be lean, and we will still be us."'},
  aristocrat:{helped:'{n} inclines a head, sincere. "That was done like a person of some character. I am glad to have been present."',refused:'{n}: "A hard choice, and not an elegant one. I shall not pretend I admired it."',robbed:'{n} looks faintly ill. "How squalid. We can do better than becoming a warning in someone else\'s parlor."',cheated:'{n}: "Badly done. Even here, there is a standard."',leftsick:'{n}: "Inexcusable. I have no softer word, and I will not look for one."',tended:'{n}: "Yes. This is what I meant by civilization, as it happens, and not the silverware."',buried:'{n} stands correctly, and means it, which is better than correct.',unburied:'{n}: "We are not animals. Let us not bury people like discarded luggage — or fail to bury them at all."',cannibal:'{n} is very pale. "I have no manners for this, and I do not want any."',ate_no:'{n} nods, tight. "A difficult decency. I prefer it."'},
- orphan:{helped:'{n} watches, very still, then says, "You helped them. I will remember that. I remember the other kind too."',refused:'{n} is quiet. "I have been the person people walked past. It feels the same from this side, only I have a wagon now."',robbed:'{n} looks at you as if a room had changed shape.',cheated:'{n}: "Was that stealing? It felt like stealing."',leftsick:'{n} whispers, "You left them. I saw."',tended:'{n} stands a little nearer to you, without asking.',buried:'{n} places a small stone, then another, carefully, as if practice mattered.',unburied:'{n} keeps looking back, and counting, and not finishing the count.',cannibal:'{n} stops talking, for a long time.',ate_no:'{n} takes your sleeve and does not let go for a while."'},
+ orphan:{helped:'{n} watches, very still, then says, "You helped them. I will remember that. I remember the other kind too."',refused:'{n} is quiet. "I have been the person people walked past. It feels the same from this side, only I have a wagon now."',robbed:'{n} looks at you as if a room had changed shape.',cheated:'{n}: "Was that stealing? It felt like stealing."',leftsick:'{n} whispers, "You left {vh}. I saw."',tended:'{n} stands a little nearer to you, without asking.',buried:'{n} places a small stone, then another, carefully, as if practice mattered.',unburied:'{n} keeps looking back, and counting, and not finishing the count.',cannibal:'{n} stops talking, for a long time.',ate_no:'{n} takes your sleeve and does not let go for a while."'},
  prankster:{helped:'{n} is, briefly, entirely serious, then grins. "That was good. I will not make a joke of it. I will make a joke of something else, later, which is different."',refused:'{n}\'s grin is gone. "I don\'t like us today."',robbed:'{n}: "That was not a trick. That was a mean thing. I know the difference."',cheated:'{n}: "Hey. Not that. Funny is not the same as crooked."',leftsick:'{n} looks like a child who has run out of bits. "Don\'t. Please don\'t."',tended:'{n} nods hard. "Yes. More of that. I can be quiet for that."',buried:'{n} is still, and helpful, and does not fill the air.',unburied:'{n} looks sick. "We should have... I don\'t have a joke."',cannibal:'{n} has nothing, and sits down on the ground as if the jokes had been a kind of floor.',ate_no:'{n} lets out a shaky breath. "Good. I wanted us to be the people who said no."'},
  enslaved:{helped:'{n} watches the kindness the way a careful person watches weather. "That was decent. Decency is a thing I keep a record of, the same as the other kind."',refused:'{n} says nothing at first, then: "I have been the one on the road. I will not congratulate you."',robbed:'{n} looks at you, level. "So that is also in you. I will not pretend I am surprised, and I will not pretend I am at peace."',cheated:'{n}: "A small wrong is still a wrong. I have been on the receiving end of the small ones, too."',leftsick:'{n}: "You left a person. I will remember the leaving, and the person, and who decided."',tended:'{n} nods, once. "That is the work of a human being. Thank you for doing it."',buried:'{n} helps, quietly, and says the name correctly, which is not nothing.',unburied:'{n}: "A person is not trash. I have seen this done. I did not want to see it done by you."',cannibal:'{n} is very still. "There are uses of a body I will not be reconciled to. This is one."',ate_no:'{n} looks at you with something like revised attention. "Good. I needed to know whether you had that word left in you."'},
- littlegirl:{helped:'{n} waves at the people as they go, both hands. "You were good. I will tell the oxen you were good."',refused:'{n} tugs your sleeve. "Why did we leave them? They looked tired. I am tired sometimes too."',robbed:'{n} hides behind the barrel and does not come out for a while.',cheated:'{n} whispers, "Was that a bad thing? It felt like a bad thing."',leftsick:'{n} starts to cry, then tries to be brave, then cries anyway. "They were still a person."',tended:'{n} brings you a little treasure, a smooth stone, because that is what she has.',buried:'{n} puts a flower, or a weed that she has decided is a flower, on the dirt, very carefully.',unburied:'{n} keeps looking back and asking if they are cold.',cannibal:'{n} does not speak, and holds onto the nearest adult, and will not let go.',ate_no:'{n} holds your hand very tight. "I am glad we did not. I was scared we would."'},
- littleboy:{helped:'{n} stands up straighter. "We were the good wagon today. I will tell the oxen. They like being on a good wagon."',refused:'{n} frowns, troubled. "I don\'t like leaving people. It makes my middle feel wrong."',robbed:'{n} goes very quiet, then says, "I don\'t think heroes do that."',cheated:'{n}: "That was cheating. I know cheating. It is for games, and even then I don\'t like it."',leftsick:'{n} looks at you as if a rule had broken. "They were still somebody."',tended:'{n} nods hard. "Yes. That is what you do when someone is hurt. I knew it."',buried:'{n} helps with a stone too big for him, and is proud, and sad, together.',unburied:'{n} keeps asking if we can go back, even after the answer is no.',cannibal:'{n} covers his ears, then uncovers them, then stands very close to someone he trusts.',ate_no:'{n} sags with relief. "Good. I did not want us to be monsters. I have been worrying about monsters."'}
+ littlegirl:{helped:'{n} waves at the people as they go, both hands. "You were good. I will tell the oxen you were good."',refused:'{n} tugs your sleeve. "Why did we leave them? They looked tired. I am tired sometimes too."',robbed:'{n} hides behind the barrel and does not come out for a while.',cheated:'{n} whispers, "Was that a bad thing? It felt like a bad thing."',leftsick:'{n} starts to cry, then tries to be brave, then cries anyway. "{Vs} was still a person."',tended:'{n} brings you a little treasure, a smooth stone, because that is what she has.',buried:'{n} puts a flower, or a weed that she has decided is a flower, on the dirt, very carefully.',unburied:'{n} keeps looking back and asking if {vs} is cold.',cannibal:'{n} does not speak, and holds onto the nearest adult, and will not let go.',ate_no:'{n} holds your hand very tight. "I am glad we did not. I was scared we would."'},
+ littleboy:{helped:'{n} stands up straighter. "We were the good wagon today. I will tell the oxen. They like being on a good wagon."',refused:'{n} frowns, troubled. "I don\'t like leaving people. It makes my middle feel wrong."',robbed:'{n} goes very quiet, then says, "I don\'t think heroes do that."',cheated:'{n}: "That was cheating. I know cheating. It is for games, and even then I don\'t like it."',leftsick:'{n} looks at you as if a rule had broken. "{Vs} was still somebody."',tended:'{n} nods hard. "Yes. That is what you do when someone is hurt. I knew it."',buried:'{n} helps with a stone too big for him, and is proud, and sad, together.',unburied:'{n} keeps asking if we can go back, even after the answer is no.',cannibal:'{n} covers his ears, then uncovers them, then stands very close to someone he trusts.',ate_no:'{n} sags with relief. "Good. I did not want us to be monsters. I have been worrying about monsters."'}
 };
 
 const XAB={
@@ -6146,7 +6303,7 @@ const XCONF={
  orphan:{cannibal:`{n} will not meet your eyes. "I know what was in the pot. I'm not stupid. I just don't want to say it."`,leftSick:`"You left them," says {n}. "I saw. I have been left. It is the same shape."`,robbed:`"Was that stealing?" says {n}. "It felt like stealing."`,refusedStrangers:`"They needed help," says {n}. "I needed us to be the helping kind."`,noBurial:`"We left someone on the road," says {n}. "I keep looking back."`},
  prankster:{cannibal:`{n} has no joke, and does not look for one. "Don't ask me to be funny about this. I won't."`,leftSick:`"Don't," says {n}. "Please don't make leaving a person into a thing we do."`,robbed:`"That was a mean thing," says {n}. "I know the difference between a trick and a mean thing."`,refusedStrangers:`"I don't like us today," says {n}.`,noBurial:`"We should have..." says {n}. "I don't have a joke."`},
  enslaved:{cannibal:`"There are uses of a body I will not be reconciled to," says {n}. "This is one."`,leftSick:`"You left a person," says {n}. "I will remember the leaving, and the person, and who decided."`,robbed:`"So that is also in you," says {n}. "I will not pretend I am at peace."`,refusedStrangers:`"I have been the one on the road," says {n}. "I will not congratulate you."`,noBurial:`"A person is not trash," says {n}. "I have seen this done. I did not want to see it done by you."`},
- littlegirl:{cannibal:`{n} does not want to talk about the pot. She holds onto a sleeve and shakes her head, small and hard.`,leftSick:`"They were still a person," says {n}, crying. "You promised people stay. Or I thought you did."`,robbed:`{n} whispers, "Was that a bad thing? It felt like a bad thing."`,refusedStrangers:`"Why did we leave them?" says {n}. "They looked tired. I am tired sometimes too."`,noBurial:`{n} keeps asking if they are cold.`},
+ littlegirl:{cannibal:`{n} does not want to talk about the pot. She holds onto a sleeve and shakes her head, small and hard.`,leftSick:`"They were still a person," says {n}, crying. "You promised people stay. Or I thought you did."`,robbed:`{n} whispers, "Was that a bad thing? It felt like a bad thing."`,refusedStrangers:`"Why did we leave them?" says {n}. "They looked tired. I am tired sometimes too."`,noBurial:`{n} keeps asking if {vs} is cold.`},
  littleboy:{cannibal:`{n} covers his ears, then uncovers them, because he still has to live here. "I don't want to talk about it."`,leftSick:`"They were still somebody," says {n}. "That is not how you leave a somebody."`,robbed:`"I don't think heroes do that," says {n}.`,refusedStrangers:`"I don't like leaving people," says {n}. "It makes my middle feel wrong."`,noBurial:`{n} keeps asking if we can go back, even after the answer is no.`}
 };
 
@@ -7086,7 +7243,7 @@ function doctor(lm){
 function infirmary(lm,list){
  const o=list.map(m=>({t:`Leave ${esc(m.name)} here (${AIL[m.ail.t].n})`,cls:'red',f:()=>{
    G.money-=30;m.st='left';m.left={day:G.day,place:lm.n,surv:chance(.8)};
-   setf('leftSick');let t=moral('loyal',-1.8,'leftsick');
+   setf('leftSick');let t=moral('loyal',-1.8,'leftsick',m);
    if(flag('noLeave')){setf('brokePromise');}
    log(`${m.name} left in the infirmary at ${lm.n}.`);
    adjAll('mor',-6);
@@ -8478,7 +8635,7 @@ function btWarnOpts(plot,m,tip){
  const o=[
   {t:'Set a watch on the wagon tonight',f:()=>{btWatchSet(plot);S('A Watch','camp',`<p>You take the late hours yourself, or you put a trusted person on them. ${nm(m)} will find the wagon less private than ${he(m)} hoped, if hope is the word.</p>`,[cont()]);}},
   {t:`Confront ${esc(m.name)} now`,f:()=>evBtConfront(plot,m)},
-  {t:'Search their things while they are busy',f:()=>evBtSearch(plot,m)},
+  {t:`Search ${pos(m)} things while ${he(m)} is busy`,f:()=>evBtSearch(plot,m)},
   {t:'Wait and see. It may be nothing.',f:()=>{log('You let a suspicion lie.');next();}}
  ];
  if(tip)o.splice(3,0,{t:`Ask ${esc(tip.name)} to say more`,f:()=>{S('A Little More','camp',`<p>${nm(tip)} looks unhappy at being pressed, and then, because it is you, answers.</p><p class="q">"${evBtHtml(m,plot,BT_TIP_MORE[plot.id]||'I have said what I can. Watch the wagon. Watch {n}. That is all I have.')}"</p>`,btWarnOpts(plot,m,null));}});
@@ -9559,7 +9716,7 @@ function abandonMenu(m,back){
 function abandonConfirm(m,v,back){
  show({title:'Are You Sure?',art:'dark',noPorts:true,html:`<p>This cannot be taken back. ${nm(m)} will be left ${placeName()}. ${AB_V[v].n}.</p>`,opts:[{t:`Leave ${esc(m.name)}`,cls:'red',f:()=>doAbandon(m,v)},{t:'Wait. No.',f:()=>abandonMenu(m,back)}],esc:1});
 }
-function noteVictim(m,kind,extra){G.lastVictim={name:m.name,g:gOf(m),rel:relOf(m),kind:kind};}
+function noteVictim(m,kind,extra){G.lastVictim=Object.assign({name:m.name,g:gOf(m),rel:relOf(m),kind:kind,age:ageNum(m)},extra||{});}
 function fallout(m,kind,sev,reactFn){
  // sev: moral weight multiplier. returns html of reactions
  const w=npcs().filter(x=>x!==m);
