@@ -173,7 +173,7 @@ hr.s{border:0;border-top:1px dashed #7a5a2a;margin:10px 0}
 .sbtn{font:inherit;font-size:15px;padding:6px 12px;border:2px solid #4a2a10;background:linear-gradient(#8a5a2a,#6a4020);color:#ffe9a8;border-radius:4px;min-height:42px;min-width:44px;cursor:pointer}
 .sbtn:active{background:#4a2a10}
 input.txt.num{width:74px;min-height:40px;margin:0;padding:6px}
-.warn{border:1px solid #8a2a10;background:rgba(160,50,20,.12);padding:6px 8px;margin:6px 0;font-size:14px;color:#6a1a08}
+.warn{border:1px solid #8a2a10;background:rgba(160,50,20,.12);padding:6px 8px;margin:6px 0;font-size:14px;color:#6a1a08;overflow-wrap:break-word;word-wrap:break-word}
 .lkhead{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 -16px 8px;padding:8px 16px 10px;position:sticky;top:0;z-index:5;background:linear-gradient(135deg,#e4d09b,#d2b97f 55%,#c4a569);border-bottom:2px solid #7a5a2a;box-shadow:0 6px 12px rgba(40,20,0,.28)}
 .lkhead .port.big,.lkhead .portwrap.big{float:none;margin:0}
 .lkst{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;min-width:0}
@@ -594,7 +594,7 @@ const by=(b,arr)=>arr[Math.min(b,arr.length-1)];
 const CHAR_DEF=[
  {k:'spouse',role:'Spouse',dflt:'Hannah',dfltM:'Thomas',tr:60,pref:{mercy:2,honest:2,loyal:2,ruthless:-2,honor:2},blurb:'Stoic. Keeps accounts of everything, including grievances.'},
  {k:'child',role:'Child',dflt:'Wren',dfltM:'Eli',tr:72,pref:{mercy:3,honest:2,loyal:3,ruthless:-3,honor:2},blurb:'Nine years old. Notices everything, says half of it.'},
- {k:'elder',role:'Uncle',dflt:'Silas',dfltF:'Agnes',tr:42,pref:{mercy:-.5,honest:0,loyal:.5,ruthless:1,honor:3},blurb:'Bitter old soldier. Hates the trail, loves being right.'},
+ {k:'elder',role:'Uncle',dflt:'Silas',dfltM:'Silas',tr:42,pref:{mercy:-.5,honest:0,loyal:.5,ruthless:1,honor:3},blurb:'Bitter old soldier. Hates the trail, loves being right.'},
  {k:'hand',role:'Hired hand',dflt:'Cass',dfltF:'Cass',tr:40,pref:{mercy:0,honest:0,loyal:1,ruthless:2,honor:.5},blurb:'Hired in Independence. Goes by Cass. Good with a rifle; won\'t say more.'}
 ];
 
@@ -604,7 +604,7 @@ const PDEF={};
 CHAR_DEF.forEach(c=>{PDEF[c.k]=c;});
 Object.assign(PDEF.spouse,{n:'The Stoic',g:'f',rel:'spouse',age:33,ages:['young','adult','middle','elder'],rels:['spouse','child','sibling','parent','grandparent','pibling','nibling','cousin','friend','hired','stranger']});
 Object.assign(PDEF.child,{n:'The Anxious One',g:'f',rel:'child',age:9,ages:['child','teen'],rels:['child','sibling','nibling','cousin','friend','stranger']});
-Object.assign(PDEF.elder,{n:'The Bitter Veteran',g:'m',rel:'pibling',age:66,ages:['adult','middle','elder'],rels:['spouse','child','sibling','parent','grandparent','pibling','nibling','cousin','friend','hired','stranger']});
+Object.assign(PDEF.elder,{n:'The Bitter Veteran',g:'m',lockG:'m',rel:'pibling',age:66,ages:['adult','middle','elder'],rels:['spouse','child','sibling','parent','grandparent','pibling','nibling','cousin','friend','hired','stranger']});
 Object.assign(PDEF.hand,{n:'The Drifter',g:'m',rel:'hired',age:29,ages:['teen','young','adult','middle','elder'],rels:['spouse','child','sibling','parent','grandparent','pibling','nibling','cousin','friend','hired','stranger']});
 const NEWP=[
  {k:'devout',n:'The Devout',g:'m',dflt:'Josiah',dfltM:'Josiah',dfltF:'Ruth',tr:55,rel:'friend',age:47,ages:['teen','young','adult','middle','elder'],blurb:'Prays aloud, forgives slowly, and has a verse for every grave.',pref:{mercy:3,honest:2,loyal:1,ruthless:-3,honor:2}},
@@ -614,7 +614,7 @@ const NEWP=[
  {k:'scholar',n:'The Bookish One',g:'f',dflt:'Lydia',dfltM:'Ambrose',dfltF:'Lydia',tr:52,rel:'friend',age:24,ages:['child','teen','young','adult','middle','elder'],blurb:'Curious about everything, including the things that are killing you.',pref:{mercy:1,honest:3,loyal:0,ruthless:-1,honor:1}},
  {k:'schemer',n:'The Schemer',g:'m',dflt:'Fenwick',dfltM:'Fenwick',dfltF:'Delphine',tr:38,rel:'stranger',age:38,ages:['teen','young','adult','middle','elder'],blurb:'Always working an angle. Usually the angle is you.',pref:{mercy:-1,honest:-3,loyal:-1,ruthless:2,honor:-2}},
  {k:'healer',n:'The Gentle Healer',g:'f',dflt:'Clara',dfltM:'Tobias',dfltF:'Clara',tr:60,rel:'friend',age:52,ages:['teen','young','adult','middle','elder'],blurb:'Knows herbs, hands and hurts. Cannot walk past a sick person, which is a problem on this road.',pref:{mercy:4,honest:1,loyal:2,ruthless:-4,honor:1}},
- {k:'haunted',n:'The Haunted Veteran',g:'m',dflt:'Abel',dfltM:'Abel',dfltF:'Nell',tr:42,rel:'friend',age:36,ages:['young','adult','middle','elder'],blurb:'Came back from Mexico with half of what he took. Doesn\'t sleep. Sees things on the road that aren\'t there, or are.',pref:{mercy:1,honest:1,loyal:2,ruthless:0,honor:3}},
+ {k:'haunted',n:'The Haunted Veteran',g:'m',lockG:'m',dflt:'Abel',dfltM:'Abel',tr:42,rel:'friend',age:36,ages:['young','adult','middle','elder'],blurb:'Came back from Mexico with half of what he took. Doesn\'t sleep. Sees things on the road that aren\'t there, or are.',pref:{mercy:1,honest:1,loyal:2,ruthless:0,honor:3}},
  {k:'drunkard',n:'The Drunkard',g:'m',dflt:'Rory',dfltM:'Rory',dfltF:'Bridget',tr:36,rel:'hired',age:41,ages:['young','adult','middle','elder'],work:.75,hunt:-.8,eat:1.15,blurb:'A capable hand when sober, which is not often enough. The bottle is both a wound and a plan.',pref:{mercy:1,honest:0,loyal:0,ruthless:-1,honor:-1}},
  {k:'gambler',n:'The Greedy Gambler',g:'m',dflt:'Vale',dfltM:'Vale',dfltF:'Lottie',tr:34,rel:'stranger',age:32,ages:['young','adult','middle','elder'],work:.85,hunt:.2,eat:1.05,blurb:'Counts every coin twice and other people\'s luck once. The next hand, they swear, will make them honest.',pref:{mercy:-1,honest:-2,loyal:-1,ruthless:2,honor:-2}},
  {k:'coward',n:'The Coward',g:'m',dflt:'Percy',dfltM:'Percy',dfltF:'Willa',tr:48,rel:'cousin',age:28,ages:['teen','young','adult','middle','elder'],work:.7,hunt:-1.4,eat:1,blurb:'Sees danger clearly and would prefer to be elsewhere when it arrives. Sometimes they are right.',pref:{mercy:2,honest:1,loyal:-1,ruthless:-2,honor:-1}},
@@ -623,13 +623,14 @@ const NEWP=[
  {k:'paranoid',n:'The Paranoid',g:'m',dflt:'Asher',dfltM:'Asher',dfltF:'Ida',tr:30,rel:'stranger',age:39,ages:['young','adult','middle','elder'],work:.95,hunt:.6,eat:.9,blurb:'Sleeps with one eye open and trusts almost no one. Sometimes the eye is looking at the right dark.',pref:{mercy:-1,honest:0,loyal:-1,ruthless:1,honor:0}},
  {k:'giant',n:'The Gentle Giant',g:'m',dflt:'Otto',dfltM:'Otto',dfltF:'Bruna',tr:64,rel:'hired',age:34,ages:['teen','young','adult','middle'],work:1.45,hunt:.3,eat:1.25,blurb:'Built like a barn door and careful as a nurse. Would rather lift the wagon than raise a fist.',pref:{mercy:3,honest:2,loyal:3,ruthless:-3,honor:2}},
  {k:'liar',n:'The Con Artist',g:'m',dflt:'Quinn',dfltM:'Quinn',dfltF:'Sable',tr:32,rel:'stranger',age:31,ages:['young','adult','middle','elder'],work:.8,hunt:.1,eat:1,blurb:'A charming inventory of other people\'s names. The truth is a tool they pick up only when it fits.',pref:{mercy:0,honest:-3,loyal:-2,ruthless:1,honor:-2}},
- {k:'scout',n:'The Veteran Scout',g:'m',dflt:'Kit',dfltM:'Kit',dfltF:'Jo',tr:50,rel:'hired',age:43,ages:['young','adult','middle','elder'],work:1.1,hunt:1.6,eat:.95,blurb:'Has walked this country before and come back, which is rarer than talent. Speaks little; notices much.',pref:{mercy:0,honest:2,loyal:1,ruthless:0,honor:2}},
+ {k:'scout',n:'The Veteran Scout',g:'m',lockG:'m',dflt:'Kit',dfltM:'Kit',tr:50,rel:'hired',age:43,ages:['young','adult','middle','elder'],work:1.1,hunt:1.6,eat:.95,blurb:'Has walked this country before and come back, which is rarer than talent. Speaks little; notices much.',pref:{mercy:0,honest:2,loyal:1,ruthless:0,honor:2}},
  {k:'aristocrat',n:'The Proud Aristocrat',g:'f',dflt:'Aurelia',dfltM:'Alaric',dfltF:'Aurelia',tr:40,rel:'stranger',age:37,ages:['young','adult','middle','elder'],work:.55,hunt:-.5,eat:1.1,blurb:'Used to better rooms and worse honesty. The trail has not lowered their standards, only their circumstances.',pref:{mercy:-1,honest:0,loyal:0,ruthless:0,honor:2}},
+ {k:'widow',n:"The Veteran's Widow",g:'f',lockG:'f',dflt:'Martha',dfltF:'Martha',tr:58,rel:'friend',age:32,ages:['young','adult','middle','elder'],work:1.05,hunt:.15,eat:.95,blurb:'Her husband did not come back from the Mexican War. She keeps his name, and the wagon, and her own counsel. Grief has not made her helpless.',pref:{mercy:3,honest:2,loyal:3,ruthless:-2,honor:2}},
  {k:'orphan',n:'The Quiet Orphan',g:'f',dflt:'Pip',dfltM:'Pip',dfltF:'Pip',tr:50,rel:'child',age:11,ages:['child','teen'],work:.5,hunt:-.8,eat:.85,blurb:'Small, watchful, and already practiced at not being a trouble. Has learned that quiet is a kind of shelter.',pref:{mercy:2,honest:1,loyal:3,ruthless:-3,honor:1}},
  {k:'prankster',n:'The Prankster',g:'m',dflt:'Ned',dfltM:'Ned',dfltF:'Tess',tr:55,rel:'child',age:12,ages:['child','teen'],work:.55,hunt:-.5,eat:1.05,blurb:'Finds jokes in a grave world and does not always know when to stop. The laughter is often a kind of bravery.',pref:{mercy:1,honest:0,loyal:2,ruthless:-1,honor:0}},
  {k:'enslaved',n:'Enslaved',g:'m',dflt:'Samuel',dfltM:'Samuel',dfltF:'Miriam',tr:22,rel:'enslaved',age:29,ages:['young','adult','middle','elder'],work:1.35,hunt:.4,eat:.95,blurb:'A capable adult held against their will. Watchful, intelligent, and not anyone\'s fool. Wants to be free, and has not forgotten who they are.',pref:{mercy:1,honest:2,loyal:0,ruthless:-1,honor:2}},
- {k:'littlegirl',n:'Little Girl',g:'f',lockG:'f',dflt:'Nellie',dfltM:'Nellie',dfltF:'Nellie',tr:72,rel:'child',age:7,ageLo:4,ageHi:12,ages:['child'],work:.3,hunt:-2,eat:.55,blurb:'A small girl, all questions and open feeling. Frightens easily, talks to the oxen, and would like a hand to hold when the dark comes.',pref:{mercy:3,honest:1,loyal:3,ruthless:-4,honor:1}},
- {k:'littleboy',n:'Little Boy',g:'m',lockG:'m',dflt:'Tad',dfltM:'Tad',dfltF:'Tad',tr:72,rel:'child',age:7,ageLo:4,ageHi:12,ages:['child'],work:.3,hunt:-2,eat:.55,blurb:'A small boy with more questions than a day can hold, and then, suddenly, more fear than questions. Has already named the oxen and will not hear a word against them.',pref:{mercy:3,honest:1,loyal:3,ruthless:-4,honor:1}}
+ {k:'littlegirl',n:'Little Girl',g:'f',lockG:'f',dflt:'Nellie',dfltM:'Nellie',dfltF:'Nellie',tr:72,rel:'child',age:7,ageLo:0,ageHi:12,ages:['child'],work:.3,hunt:-2,eat:.55,blurb:'A small girl, all questions and open feeling. Frightens easily, talks to the oxen, and would like a hand to hold when the dark comes.',pref:{mercy:3,honest:1,loyal:3,ruthless:-4,honor:1}},
+ {k:'littleboy',n:'Little Boy',g:'m',lockG:'m',dflt:'Tad',dfltM:'Tad',dfltF:'Tad',tr:72,rel:'child',age:7,ageLo:0,ageHi:12,ages:['child'],work:.3,hunt:-2,eat:.55,blurb:'A small boy with more questions than a day can hold, and then, suddenly, more fear than questions. Has already named the oxen and will not hear a word against them.',pref:{mercy:3,honest:1,loyal:3,ruthless:-4,honor:1}}
 ];
 NEWP.forEach(c=>{
  if(c.k==='orphan'||c.k==='prankster'||c.k==='littlegirl'||c.k==='littleboy')c.rels=['child','sibling','nibling','cousin','friend','stranger'];
@@ -649,25 +650,49 @@ function syncKidPers(p,g){
  if(p==='littleboy'&&g==='f')return 'littlegirl';
  return p;
 }
-function persAllowed(p,g){
+function isMaleVeteranPers(p){return p==='elder'||p==='haunted'||p==='scout';}
+function isWidowPers(p){return p==='widow';}
+function persAllowed(p,g,opt){
+ opt=opt||{};
+ g=g==='f'?'f':'m';
  if(p==='littlegirl')return g==='f';
  if(p==='littleboy')return g==='m';
+ const age=opt.age;
+ if(isMaleVeteranPers(p)){if(g!=='m')return false;if(age!=null&&+age<18)return false;}
+ if(isWidowPers(p)){if(g!=='f')return false;if(age!=null&&+age<18)return false;}
  return true;
 }
 function persDisabledReason(p,opt){
  opt=opt||{};
- if(p!=='enslaved')return '';
- if(opt.leader)return 'The leader cannot be enslaved.';
- const age=opt.age;
- if(age!=null&&+age<18)return 'No one under 18 can be enslaved.';
+ if(p==='enslaved'){
+  if(opt.leader)return 'The leader cannot be enslaved.';
+  if(opt.age!=null&&+opt.age<18)return 'No one under 18 can be enslaved.';
+  return '';
+ }
+ if(isMaleVeteranPers(p)){
+  if((opt.g||'')==='f')return 'The veteran personalities are only for men.';
+  if(opt.age!=null&&+opt.age<18)return 'The veteran personalities are only for adults.';
+ }
+ if(isWidowPers(p)){
+  if((opt.g||'')==='m')return "The Veteran's Widow is only for women.";
+  if(opt.age!=null&&+opt.age<18)return "The Veteran's Widow is only for adults.";
+ }
  return '';
 }
-function persPickList(g){return persPickOrder().filter(k=>persAllowed(k,g));}
+function persPickList(g,opt){opt=opt||{};if(opt.g==null)opt.g=g;return persPickOrder().filter(k=>persAllowed(k,g,opt));}
+function reassignInvalidPers(p,g,age,opts){
+ opts=opts||{};
+ if(p&&persAllowed(p,g,{age:age,leader:!!opts.leader,g:g}))return p;
+ if((+age||0)<13&&typeof kidPersFor==='function')return kidPersFor(g==='f'?'f':'m');
+ if(typeof randomStartPers==='function')return randomStartPers(age,g,opts);
+ return 'hand';
+}
 function applyPersonality(m,p){
  if(!m||m.k==='leader')return;
  if(p==='enslaved'&&ageNum(m)<18)return;
  p=syncKidPers(p,gOf(m));
  if(p==='enslaved'&&ageNum(m)<18)return;
+ if(typeof persAllowed==='function'&&!persAllowed(p,gOf(m),{age:ageNum(m),g:gOf(m)}))return;
  m.arch=p;
  const lo=typeof ageFloor==='function'?ageFloor(p):0;
  const hi=typeof ageCeil==='function'?ageCeil(p):85;
@@ -836,6 +861,7 @@ function applyRelationship(m,rel,L){
  if(m.rel==='freed'){m.freed=true;m.enslaved=false;m.tr=Math.max(m.tr,48);m.shackled=false;m.boundHow=null;}
  if(m.rel==='other'&&m.relOther){}
  if(m.rel==='spouse')m.g=(leadG()==='f'?'m':'f');
+ if(gOf(m)!==g0&&typeof renameForGender==='function')renameForGender(m,gOf(m),{force:true});
  if(m.rel!=='enslaved'&&!m.enslaved&&typeof autoShackleIfNeeded==='function'){}
  if(m.enslaved||m.rel==='enslaved'){if(typeof autoShackleIfNeeded==='function')autoShackleIfNeeded(m);}
 }
@@ -896,10 +922,32 @@ function autoShackleIfNeeded(m){
 }
 function isChildAge(n){return (+n||0)<13;}
 function defaultPersForNew(age,g,chosen){
- if(!isChildAge(age))return chosen;
- const keep=['littlegirl','littleboy','orphan','prankster'];
- if(chosen&&keep.indexOf(chosen)>=0)return syncKidPers(chosen,g);
- return kidPersFor(g==='f'?'f':'m');
+ if((+age||0)<13){
+  if(chosen==='littlegirl'||chosen==='littleboy')return syncKidPers(chosen,g==='f'?'f':'m');
+  return kidPersFor(g==='f'?'f':'m');
+ }
+ return chosen;
+}
+function bannedStartPers(p){return p==='enslaved'||p==='freed'||p==='freedman';}
+function randomStartPers(age,g,opts){
+ opts=opts||{};
+ age=Math.round(+age||0);
+ g=g==='f'?'f':'m';
+ if(age<13)return kidPersFor(g);
+ const grp=typeof ageGroup==='function'?ageGroup(age):(age<18?'teen':'adult');
+ const keys=(typeof persPickOrder==='function'?persPickOrder():Object.keys(PDEF)).filter(k=>{
+  if(bannedStartPers(k))return false;
+  if(k==='littlegirl'||k==='littleboy')return false;
+  if(typeof persAllowed==='function'&&!persAllowed(k,g,{age:age,g:g,leader:!!opts.leader}))return false;
+  const d=PDEF[k];if(!d)return false;
+  if(d.ages&&d.ages.indexOf(grp)<0)return false;
+  if(d.ageLo!=null&&age<d.ageLo)return false;
+  if(d.ageHi!=null&&age>d.ageHi)return false;
+  if(typeof persDisabledReason==='function'&&persDisabledReason(k,{age:age,leader:!!opts.leader,g:g}))return false;
+  return true;
+ });
+ if(!keys.length)return (grp==='teen'&&PDEF.child)?'child':'hand';
+ return keys[Math.floor(Math.random()*keys.length)];
 }
 function leadG(){try{if(G&&G.members&&G.members[0])return gOf(G.members[0]);}catch(e){}return (typeof SETUP!=='undefined'&&SETUP.lg)||'m';}
 function leadAge(){try{if(G&&G.members&&G.members[0])return ageNum(G.members[0]);}catch(e){}return (typeof SETUP!=='undefined'&&SETUP.lage)||35;}
@@ -931,13 +979,18 @@ function applyLookGender(m,g){
  const isLeader=m.k==='leader';
  if(!isLeader&&relOf(m)==='spouse'&&g===leadG())return {ok:false,warn:'A spouse is always the opposite gender of the leader.'};
  m.g=g;
- if(!isLeader){const p=ak(m),p2=syncKidPers(p,g);if(p2!==p)m.arch=p2;}
+ if(!isLeader){const p=ak(m),p2=syncKidPers(p,g);if(p2!==p)m.arch=p2;const p3=typeof reassignInvalidPers==='function'?reassignInvalidPers(ak(m),g,ageNum(m)):ak(m);if(p3&&p3!==ak(m))m.arch=p3;}
  if(m.look)m.look=fitLook(m.look,g,ageG(m));
+ if(typeof renameForGender==='function'){
+  const setup=!G||!G.started;
+  const dirty=isLeader?((typeof SETUP!=='undefined'&&SETUP&&SETUP.lnameDirty)):!!(m._nameDirty||(m._setupI!=null&&typeof SETUP!=='undefined'&&SETUP.slots&&SETUP.slots[m._setupI]&&SETUP.slots[m._setupI]._nameDirty));
+  if(setup&&!dirty)renameForGender(isLeader?'leader':(m._setupI!=null&&typeof SETUP!=='undefined'&&SETUP.slots?SETUP.slots[m._setupI]:m),g);
+ }
  if(isLeader){
   const og=g==='f'?'m':'f';
-  if(G&&G.members)G.members.forEach(x=>{if(x!==m&&relOf(x)==='spouse'){x.g=og;const p=ak(x),p2=syncKidPers(p,og);if(p2!==p)x.arch=p2;if(x.look)x.look=fitLook(x.look,og,ageG(x));}});
-  if(typeof SETUP!=='undefined'&&SETUP){SETUP.lg=g;if(SETUP.slots)SETUP.slots.forEach(sl=>{if(sl.rel==='spouse'){sl.g=og;sl.p=syncKidPers(sl.p,og);if(sl.look)sl.look=fitLook(sl.look,sl.g,ageGroup(sl.age));}});}
-  return {ok:true,note:'Leader gender changed; any spouse stays the opposite gender.'};
+  if(G&&G.members)G.members.forEach(x=>{if(x!==m&&relOf(x)==='spouse'){x.g=og;const p=ak(x),p2=syncKidPers(p,og);if(p2!==p)x.arch=p2;if(x.look)x.look=fitLook(x.look,og,ageG(x));if(typeof renameForGender==='function')renameForGender(x,og,{force:true});}});
+  if(typeof SETUP!=='undefined'&&SETUP){SETUP.lg=g;if(SETUP.slots)SETUP.slots.forEach(sl=>{if(sl.rel==='spouse'){sl.g=og;sl.p=syncKidPers(sl.p,og);if(sl.look)sl.look=fitLook(sl.look,sl.g,ageGroup(sl.age));if(typeof renameForGender==='function')renameForGender(sl,og,{force:true});}});}
+  return {ok:true,note:'Leader gender changed; any spouse stays the opposite gender and is given a fitting name.'};
  }
  return {ok:true};
 }
@@ -959,6 +1012,7 @@ function applyLookAge(m,age){
   m.age=f.age;m.rel=f.rel;
   applyAgeSafety(m);
  }
+ if(m.k!=='leader'&&typeof reassignInvalidPers==='function'){const p3=reassignInvalidPers(ak(m),gOf(m),ageNum(m));if(p3&&p3!==ak(m))m.arch=p3;}
  if(m.look)m.look=fitLook(m.look,gOf(m),ageG(m));
  return {ok:true,age:ageNum(m),rel:relOf(m)};
 }
@@ -1290,7 +1344,7 @@ function migrate(g){
  }
  if(g.v!==3)return null;
  const G0=G;G=g;   // defaultLook may consult G
- try{g.members.forEach(m=>{if(m.k!=='leader'&&!m.rel)m.rel=ARCH[ak(m)]?ARCH[ak(m)].rel:'friend';if(!m.g)m.g=DEF_G[ak(m)]||(PDEF[ak(m)]&&PDEF[ak(m)].g)||'m';if(m.k!=='leader'&&lockedGender(ak(m)))m.g=lockedGender(ak(m));if(m.k!=='leader'&&(PDEF[ak(m)]&&(PDEF[ak(m)].ageLo!=null||PDEF[ak(m)].ageHi!=null))){const f=fitAgeRel(ak(m),relOf(m),ageNum(m),ageNum(g.members[0]));m.age=f.age;if(f.rel)m.rel=f.rel;}if(!m.said)m.said={};if(!m.conf)m.conf={};if(!m.sec)m.sec={};if(!m.mem)m.mem=[];if(!m.age)m.age=m.k==='leader'?35:((PDEF[ak(m)]||{}).age||30);if(m.bs===undefined)m.bs=0;if(!m.look)m.look=defaultLook(m);else m.look=fitLook(m.look,gOf(m),ageG(m));});}finally{G=G0;}
+ try{g.members.forEach(m=>{if(m.k!=='leader'&&!m.rel)m.rel=ARCH[ak(m)]?ARCH[ak(m)].rel:'friend';if(!m.g)m.g=DEF_G[ak(m)]||(PDEF[ak(m)]&&PDEF[ak(m)].g)||'m';if(m.k!=='leader'&&lockedGender(ak(m))&&!(typeof isMaleVeteranPers==='function'&&isMaleVeteranPers(ak(m)))&&!(typeof isWidowPers==='function'&&isWidowPers(ak(m))))m.g=lockedGender(ak(m));if(m.k!=='leader'&&(PDEF[ak(m)]&&(PDEF[ak(m)].ageLo!=null||PDEF[ak(m)].ageHi!=null))){const f=fitAgeRel(ak(m),relOf(m),ageNum(m),ageNum(g.members[0]));m.age=f.age;if(f.rel)m.rel=f.rel;}if(!m.said)m.said={};if(!m.conf)m.conf={};if(!m.sec)m.sec={};if(!m.mem)m.mem=[];if(!m.age)m.age=m.k==='leader'?35:((PDEF[ak(m)]||{}).age||30);if(m.bs===undefined)m.bs=0;if(!m.look)m.look=defaultLook(m);else m.look=fitLook(m.look,gOf(m),ageG(m));});}finally{G=G0;}
  if(!g.cheats)g.cheats={};if(!g.cheats.inf)g.cheats.inf={};if(g.shackles==null)g.shackles=0;if(g.bandages==null)g.bandages=0;if(!g.sceneSeen)g.sceneSeen={};if(!g.betray)g.betray={plots:[],log:[]};if(!g.sold)g.sold=[];if(!g.captives)g.captives=[];if(!g.capN)g.capN=0;if(g.wellRested==null)g.wellRested=0;if(!g.ensRation||!RATIONS[g.ensRation])g.ensRation='meager';if(g.illNew==null)g.illNew=0;if(g.haunted==null)g.haunted=0;if(g.desperateFood==null)g.desperateFood=0;if(!g.evRecent)g.evRecent=[];if(!g.sawRandomEvent)g.sawRandomEvent=false;if(g.rngs!=null&&!useTestRng())seedRng(g.rngs);if(typeof GIFT_KEYS!=='undefined')GIFT_KEYS.forEach(k=>{if(g[k]==null)g[k]=0;});
  wireInf(g);
  return g;
@@ -1662,6 +1716,62 @@ function fillRandomPartyNames(setup){
   if(!sl.nm){sl.nm=periodName(sl.g,taken);}
   taken.push(sl.nm);
  });
+}
+function namePoolTaken(except){
+ const skip=String(except||'').toLowerCase();
+ const o=[];
+ const add=n=>{if(!n)return;if(String(n).toLowerCase()===skip)return;if(o.some(x=>String(x).toLowerCase()===String(n).toLowerCase()))return;o.push(n);};
+ if(typeof SETUP!=='undefined'&&SETUP){add(SETUP.lname);(SETUP.slots||[]).forEach(sl=>add(sl.nm));}
+ if(typeof G!=='undefined'&&G&&G.members)G.members.forEach(m=>{if(m)add(m.name);});
+ return o;
+}
+function nameForNewGender(g,oldName){
+ g=g==='f'?'f':'m';
+ const taken=namePoolTaken(oldName);
+ if(oldName)taken.push(oldName);
+ if(typeof periodName==='function')return periodName(g,taken);
+ return g==='f'?'Mary':'John';
+}
+function isGenderNameDirty(target){
+ if(target==='leader'||target==='lname')return !!(typeof SETUP!=='undefined'&&SETUP&&SETUP.lnameDirty);
+ if(!target)return false;
+ if(target._nameDirty)return true;
+ if(target._setupI!=null&&typeof SETUP!=='undefined'&&SETUP.slots&&SETUP.slots[target._setupI])return !!SETUP.slots[target._setupI]._nameDirty;
+ return false;
+}
+function renameForGender(target,g,opts){
+ opts=opts||{};
+ g=g==='f'?'f':'m';
+ if(!opts.force&&isGenderNameDirty(target))return null;
+ const setSlot=sl=>{
+  if(!sl)return null;
+  const old=sl.nm||'';
+  const neu=nameForNewGender(g,old);
+  sl.nm=neu;sl._nameDirty=false;
+  return {old:old,name:neu};
+ };
+ if(target==='leader'||target==='lname'){
+  if(typeof SETUP==='undefined'||!SETUP)return null;
+  const old=SETUP.lname||'';
+  const neu=nameForNewGender(g,old);
+  SETUP.lname=neu;SETUP.lnameDirty=false;
+  return {old:old,name:neu};
+ }
+ if(target&&(target.nm!=null||target.rel!=null||target.p!=null)&&!target.k){
+  return setSlot(target);
+ }
+ if(target&&target._setupI!=null&&typeof SETUP!=='undefined'&&SETUP.slots&&SETUP.slots[target._setupI]){
+  const r=setSlot(SETUP.slots[target._setupI]);
+  if(r)target.name=r.name;
+  return r;
+ }
+ if(target&&typeof target==='object'){
+  const old=target.name||'';
+  const neu=nameForNewGender(g,old);
+  target.name=neu;
+  return {old:old,name:neu};
+ }
+ return null;
 }
 
 /* Relationship: Other with a typed label. */
@@ -4184,6 +4294,7 @@ const GIFT_PREF={
  liar:{like:['whiskey','candy','knife'],dislike:['book']},
  scout:{like:['knife','tobacco','coffee'],dislike:['toy','ribbon']},
  aristocrat:{like:['book','coffee','ribbon','whiskey'],dislike:['toy']},
+ widow:{like:['book','coffee','ribbon','food'],dislike:['toy','whiskey']},
  orphan:{like:['food','candy','toy'],dislike:[]},
  prankster:{like:['candy','toy','knife'],dislike:['book']},
  enslaved:{like:['food','coffee','ribbon'],dislike:[]},
@@ -4201,7 +4312,8 @@ const GIFT_LINE={
   elder:'{n} turns it over slowly. "Well. That\'s a kindness I didn\'t expect today."',
   healer:'{n} presses your hand. "This will do more good than you think."',
   enslaved:'{n} is still a moment, then: "Thank you. I will take this as it was meant, and not as a leash."',
-  spouse:'{n} looks at you a little longer than the gift requires. "You remembered."'
+  spouse:'{n} looks at you a little longer than the gift requires. "You remembered."',
+  widow:'{n} turns it in her hands, then looks up. "Thank you. I have had enough of being pitied, and this does not feel like pity."'
  },
  mid:{
   _:'{n} accepts it with a small nod. "Thank you. I\'ll make use of it."'
@@ -6069,6 +6181,13 @@ KIT.aristocrat=[
 ];
 KS.aristocrat={more:`{n} lifts a brow. "There is always more genealogy, if you like that sort of thing. I am trying to have less of it, and more of a life."`,sym:`{n} is still, then nods. "Yes. It was hard, even with the silver. Thank you for not assuming otherwise."`,teaseHi:`{n} permits a smile. "Very well. I can be teased. It is almost like being among friends, which I am, I hope."`,teaseLo:`{n} stiffens. "Not that, if you please. I have a limited store of humor about my own decline."`,curt:`"As you wish," says {n}. "We shall let the ancestors lie, for once, without a speech."`,promise:`{n} looks at you, serious. "Then I will try to be a person worth standing by, and not only a name."`,norm:`"Quite," says {n}. "Fear is not ill-bred. Pretending otherwise is."`,hard:`{n} inclines {his} head. "A fair warning. I still believe some fears are worth surviving rather than obeying."`,keep:`"Thank you," says {n}. "Discretion is a virtue I still admire, even here."`,tell:`{n} pales, then steadies. "If it is owed, tell it. I will try to meet the looks."`,forgive:`{n} exhales, human. "That is generously done. I will try to be equal to it."`};
 
+KIT.widow=[
+ {ages:A_AD,bio:`"We were married in the spring, and he left with the volunteers that summer," says {n}. "The war in Mexico was supposed to be a short, clean thing. In 'forty-eight a chaplain wrote to me. There was no body to send home. I sold what would sell, and I will not spend the rest of my life waiting in a doorway."`,fear:`"That I will become only his absence," says {n}. "A name people lower their voices around. I loved him. I will not be made smaller than the work I still have to do."`,secret:`"I never sent his mother the chaplain's letter," says {n}, quiet. "I wrote a kinder one. She is old, and I am not sorry, and I have carried both letters ever since."`},
+ {ages:A_AD,bio:`"Two years I kept the house and the garden and the story that he might still come up the road," says {n}. "When the official word came I packed the wagon. The town was very kind, and very certain of what a widow ought to do. I have other plans."`,fear:`"The last of his things going," says {n}. "Not the grief. The day there is nothing left to put my hand on and say, yes, he was here, and I am still here after him."`,secret:`"I pawned his medal in Independence to buy an extra ox," says {n}. "I told a woman at the store it was my father's. I would do it again. He would have wanted the ox more than the brass."`},
+ {ages:A_OLD,bio:`"We had years before the war," says {n}. "Good ones, and ordinary ones, which I have learned are the same. When he didn't come back I had an empty box put in the churchyard so the town could have its ending. I will not sit beside it until I am done with my own life."`,fear:`"Slowing down and being treated as finished," says {n}. "I have buried enough. I have not buried myself."`,secret:`"I still set out a second cup sometimes, when I am tired," says {n}. "Not because I think he will drink it. Because the habit is a kind of respect, and I have not found a better one."`}
+];
+KS.widow={more:`{n} considers, then nods. "There is more. There always is, with a life that stopped in the middle. Another evening, if you still want it."`,sym:`"It was hard," says {n}. "Thank you for saying so without trying to solve it."`,teaseHi:`{n}'s mouth softens. "I can bear a little teasing. I had forgotten I could."`,teaseLo:`{n} looks at you, steady. "Not that. I will laugh at many things. Not at him, and not at what I have had to become."`,curt:`"As you like," says {n}. "The past will keep. I have a wagon to see to."`,promise:`{n} studies your face. "Then stay when it is inconvenient, not only when it is sad. I would rather have that."`,norm:`"Fear is not a shame," says {n}. "I have been afraid, and I have still packed the wagon. Those can live in the same person."`,hard:`{n} does not flinch. "Yes. Grief can narrow a person. I am trying to stay wide enough to be of use."`,keep:`"Thank you," says {n}. "I don't need it told around the fire. I needed it held."`,tell:`{n} is still, then nods once. "If it would keep someone else from a cruelty, tell it. If it would only make a story of him, don't."`,forgive:`{n} looks at the fire a long time. "That is a large thing to offer. I will try to take it as it is meant, and not spend it all in one night."`};
+
 KIT.orphan=[
  {ages:A_KID,bio:`"My people got sick," says {n}. "I went to an aunt, and then to a wagon, and then to you. I try not to be a trouble. I can work. I can be quiet."`,fear:`"Being left again," says {n}, simply, "and it being my fault for needing something."`,secret:`"I took a bun from a windowsill in Independence," says {n}. "I was hungry. I still think about the person who baked it. I would like to be the kind of person who pays it back."`},
  {ages:A_KID,bio:`"I don't remember my mother's face as well as I used to," says {n}. "I remember her hands, and a song I can't get all the way through. I came with a family that was not mine, and then they went another way, and I kept going this way."`,fear:`"Forgetting the song all the way," says {n}. "And having no one left who can hum the missing piece."`,secret:`"I hid when the last people were packing to leave me, because I thought if they didn't see me they might forget to go," says {n}. "It didn't work. I still hide, sometimes, and I don't always know why."`},
@@ -6197,6 +6316,16 @@ Tp('scout','water','The next water',m=>G.day>=8&&m.tr>=30,
  [['Change the plan if {he} says so',{tr:4,mo:2},`{n} nods, once. "Then we take the longer cut. You will curse me at noon and thank me at dusk, or the other way around."`],
   ['Push on as planned',{tr:-1},`{n} does not argue twice. "All right. I will still watch the barrels."`]]);
 
+Tp('widow','letter','The letter that came',m=>G.day>=4,
+ `{n} folds and unfolds a paper that has been folded too many times already, then puts it away. "There was a letter," {he} says. "Not from him. From a man who had been near him, at the end of the fighting in Mexico. I have learned it by heart, and I still cannot always bear the sound of my own voice saying it."`,
+ [['Sit with {him} and not ask for the words',{tr:4,mo:3},`{n} lets the paper stay in its place. "Thank you. Sometimes I need a person more than I need to tell it again."`],
+  ['Ask what {he} kept from it',{tr:3},`{n} is quiet, then says, "That he was thought well of. That it was quick enough. That is as much mercy as a letter can carry, and I have tried to be grateful for even that."`],
+  ['Say you will not make {him} a monument',{tr:4,mo:2},`{n} looks at you, clear. "Good. I loved him. I am still here. I would rather be useful than admired for my loss."`]],true);
+Tp('widow','work','The work that is left',m=>G.day>=9&&m.tr>=32,
+ `"People are very ready to help a widow," says {n}, "and very surprised when she intends to go on keeping her own accounts and her own pace. I did not come west to be spared every heavy lift. I came to finish a life that is still mine."`,
+ [['Ask what work {he} wants to be given',{tr:3,mo:2},`{n} almost smiles. "The real work. The oxen, the water, a watch at night. I can do more than remember."`],
+  ['Promise to treat {him} as a full partner, not a cause',{tr:5,mo:3},`{n} nods, once, as if a contract had been made. "Then we will get along. I have had enough kindness that came with instructions."`]]);
+
 Tp('aristocrat','standards','Standards, out here',m=>G.day>=5,
  `{n} has tried, against the dust, to keep some small ceremony: a clean collar, a straight back, a word said properly. "I am aware it looks foolish," {he} says. "It is how I remember I am still a person, and not only a collection of shortages."`,
  [['Say it does not look foolish',{tr:4,mo:4},`{n} is, briefly, disarmed. "How kind. I shall go on being a little ridiculous, then, with a slightly lighter heart."`],
@@ -6274,7 +6403,8 @@ const XREACT={
  prankster:{helped:'{n} is, briefly, entirely serious, then grins. "That was good. I will not make a joke of it. I will make a joke of something else, later, which is different."',refused:'{n}\'s grin is gone. "I don\'t like us today."',robbed:'{n}: "That was not a trick. That was a mean thing. I know the difference."',cheated:'{n}: "Hey. Not that. Funny is not the same as crooked."',leftsick:'{n} looks like a child who has run out of bits. "Don\'t. Please don\'t."',tended:'{n} nods hard. "Yes. More of that. I can be quiet for that."',buried:'{n} is still, and helpful, and does not fill the air.',unburied:'{n} looks sick. "We should have... I don\'t have a joke."',cannibal:'{n} has nothing, and sits down on the ground as if the jokes had been a kind of floor.',ate_no:'{n} lets out a shaky breath. "Good. I wanted us to be the people who said no."'},
  enslaved:{helped:'{n} watches the kindness the way a careful person watches weather. "That was decent. Decency is a thing I keep a record of, the same as the other kind."',refused:'{n} says nothing at first, then: "I have been the one on the road. I will not congratulate you."',robbed:'{n} looks at you, level. "So that is also in you. I will not pretend I am surprised, and I will not pretend I am at peace."',cheated:'{n}: "A small wrong is still a wrong. I have been on the receiving end of the small ones, too."',leftsick:'{n}: "You left a person. I will remember the leaving, and the person, and who decided."',tended:'{n} nods, once. "That is the work of a human being. Thank you for doing it."',buried:'{n} helps, quietly, and says the name correctly, which is not nothing.',unburied:'{n}: "A person is not trash. I have seen this done. I did not want to see it done by you."',cannibal:'{n} is very still. "There are uses of a body I will not be reconciled to. This is one."',ate_no:'{n} looks at you with something like revised attention. "Good. I needed to know whether you had that word left in you."'},
  littlegirl:{helped:'{n} waves at the people as they go, both hands. "You were good. I will tell the oxen you were good."',refused:'{n} tugs your sleeve. "Why did we leave them? They looked tired. I am tired sometimes too."',robbed:'{n} hides behind the barrel and does not come out for a while.',cheated:'{n} whispers, "Was that a bad thing? It felt like a bad thing."',leftsick:'{n} starts to cry, then tries to be brave, then cries anyway. "{Vs} was still a person."',tended:'{n} brings you a little treasure, a smooth stone, because that is what she has.',buried:'{n} puts a flower, or a weed that she has decided is a flower, on the dirt, very carefully.',unburied:'{n} keeps looking back and asking if {vs} is cold.',cannibal:'{n} does not speak, and holds onto the nearest adult, and will not let go.',ate_no:'{n} holds your hand very tight. "I am glad we did not. I was scared we would."'},
- littleboy:{helped:'{n} stands up straighter. "We were the good wagon today. I will tell the oxen. They like being on a good wagon."',refused:'{n} frowns, troubled. "I don\'t like leaving people. It makes my middle feel wrong."',robbed:'{n} goes very quiet, then says, "I don\'t think heroes do that."',cheated:'{n}: "That was cheating. I know cheating. It is for games, and even then I don\'t like it."',leftsick:'{n} looks at you as if a rule had broken. "{Vs} was still somebody."',tended:'{n} nods hard. "Yes. That is what you do when someone is hurt. I knew it."',buried:'{n} helps with a stone too big for him, and is proud, and sad, together.',unburied:'{n} keeps asking if we can go back, even after the answer is no.',cannibal:'{n} covers his ears, then uncovers them, then stands very close to someone he trusts.',ate_no:'{n} sags with relief. "Good. I did not want us to be monsters. I have been worrying about monsters."'}
+ littleboy:{helped:'{n} stands up straighter. "We were the good wagon today. I will tell the oxen. They like being on a good wagon."',refused:'{n} frowns, troubled. "I don\'t like leaving people. It makes my middle feel wrong."',robbed:'{n} goes very quiet, then says, "I don\'t think heroes do that."',cheated:'{n}: "That was cheating. I know cheating. It is for games, and even then I don\'t like it."',leftsick:'{n} looks at you as if a rule had broken. "{Vs} was still somebody."',tended:'{n} nods hard. "Yes. That is what you do when someone is hurt. I knew it."',buried:'{n} helps with a stone too big for him, and is proud, and sad, together.',unburied:'{n} keeps asking if we can go back, even after the answer is no.',cannibal:'{n} covers his ears, then uncovers them, then stands very close to someone he trusts.',ate_no:'{n} sags with relief. "Good. I did not want us to be monsters. I have been worrying about monsters."'},
+ widow:{helped:'{n} nods, as if a standard had been met. "That was rightly done. The world is hard enough without us passing by."',refused:'{n} looks at the road they will not take. "I know what it is to be left. I will not pretend this is nothing."',robbed:'{n}: "I have been poor, and I have been tempted. I have not been this."',cheated:'{n}: "Do not. A short gain and a long dishonor. I have seen both."',leftsick:'{n}: "I have waited for a person who did not come back. Do not make another house wait like that, if you can help it."',tended:'{n} stays without fuss. "Yes. This is the work. I am glad we did it."',buried:'{n} stands correctly, and does not look away. "A name, and a place, and the truth we have. That is what I would have wanted for him."',unburied:'{n}: "A person is not to be left to the weather. I cannot speak more lightly than that."',cannibal:'{n} is very still. "I have been hungry. I have not forgotten what a person is. I will not forget now."',ate_no:'{n} lets out a breath. "Good. We will be lean, and we will still be ourselves."'}
 };
 
 const XAB={
@@ -6292,7 +6422,8 @@ const XAB={
  prankster:[`{n} is not grinning. "You packed {v} a sack. I will not make a joke. I want it to mean they will be all right."`,`{n} sits down in the road a moment, then has to jog to catch up, which is not funny, and he does not try to make it funny.`],
  enslaved:[`{n} watches the place {v} was left until it is gone. "You left something. I have been left with less. I will not thank you for the difference, and I will not pretend there was none."`,`{n} is very level. "I have been set down beside a road. I will remember how you did it, and that you did it."`],
  littlegirl:[`{n} waves, small, until she cannot see. "We left food. Food means come back, sometimes. Doesn't it?"`,`{n} cries into her sleeve and asks, more than once, if {v} will find the oxen, or us, or anyone.`],
- littleboy:[`{n} stands on the tailgate until he is told to sit. "We gave {v} a sack. That is like a maybe. I like maybes better than nos."`,`{n} is fierce with tears. "That is not how you leave a person. I don't care if I am small. I still know."`]
+ littleboy:[`{n} stands on the tailgate until he is told to sit. "We gave {v} a sack. That is like a maybe. I like maybes better than nos."`,`{n} is fierce with tears. "That is not how you leave a person. I don't care if I am small. I still know."`],
+ widow:[`{n} looks after them a long time. "A chance is a chance. I was given one, in a different year. I hope they use it."`,`{n}: "Left with nothing. I know that road. I will not call it kindness just because it was not worse."`]
 };
 
 const XFW={
@@ -6310,7 +6441,8 @@ const XFW={
  prankster:[`{n} tries a joke, and it dies, and he waves anyway. "Okay. Okay. Go on."`,`{n} has no bit left, and sits down in the dust.`],
  enslaved:[`{n} looks at you as a person, not a plea. "Go, then. I have survived other leavings. I will decide what I am after you are a speck."`,`{n} does not give you a blessing, or a curse, or a story to take with you. {He} keeps {his} name.`],
  littlegirl:[`"You'll come back," says {n}, as if saying it could make a road run backward. "I'll wait. I'll tell the oxen you are coming, if I see any."`,`{n} cries, and then tries to stop, and cannot.`],
- littleboy:[`"I can be brave," says {n}. "I can. Will you come back if I am brave?"`,`{n} shouts once, and then is very quiet, as if even the shout had been taken away.`]
+ littleboy:[`"I can be brave," says {n}. "I can. Will you come back if I am brave?"`,`{n} shouts once, and then is very quiet, as if even the shout had been taken away.`],
+ widow:[`{n} meets your eye. "I have already learned how to go on without a person. I can do it again, if I must. I would rather not."`,`{n} does not raise {his} voice. "Then I will go. I have packed a life before."`]
 };
 
 
@@ -6329,10 +6461,11 @@ const XKL={
  prankster:{mercy:`{n} has no joke. "If you were being kind, I want to believe you. I am trying."`,punish:`{n}: "That wasn't a lesson. That was an ending."`,silence:`{n}'s mouth opens and closes. "I don't... I don't have anything."`,food:`{n} looks at the ground. "No. No, that's not a reason I can laugh at, or with, or around."`,murder:`{n} sits down and does not get up for a long time.`},
  enslaved:{mercy:`{n} looks at the body, and at you, and measures a word. "If it was mercy, let it have been mercy. I will not decorate it."`,punish:`{n}: "You have shown what you can do with a life you hold. I have noted it, as I note weather that can kill."`,silence:`{n} does not look away, and does not speak. The silence is a record.`,food:`{n}: "A person is not meat, and a hunger is not a court. I will remember that you needed telling."`,murder:`{n} takes in the fact without theater. "I see. I will not pretend this is a mystery."`},
  littlegirl:{mercy:`{n} holds someone's hand very hard. "Did you say goodbye? I want {v} to have had a goodbye."`,punish:`{n} hides her face. "I don't like this game. It is not a game."`,silence:`{n} is too quiet, and stays too close to the oxen.`,food:`{n} shakes her head and will not come near the fire.`,murder:`{n} cries, and asks if the oxen can go now, please, away from here.`},
- littleboy:{mercy:`{n} swallows. "If it was the kind thing, I will try to remember the kind part. I am still sad."`,punish:`{n} backs up until he finds a wheel to stand by. "I don't want to look."`,silence:`{n} puts his hands over his ears, then takes them down, because he still has to live here.`,food:`{n} whispers, "I am not hungry." It is not about hunger.`,murder:`{n} stands very straight, because he has heard that is what you do, and it does not help.`}
+ littleboy:{mercy:`{n} swallows. "If it was the kind thing, I will try to remember the kind part. I am still sad."`,punish:`{n} backs up until he finds a wheel to stand by. "I don't want to look."`,silence:`{n} puts his hands over his ears, then takes them down, because he still has to live here.`,food:`{n} whispers, "I am not hungry." It is not about hunger.`,murder:`{n} stands very straight, because he has heard that is what you do, and it does not help.`},
+ widow:{mercy:`{n} nods, once. "A hard mercy. I will remember that you did not look away, and that you were not cruel in the doing."`,punish:`{n} is pale, and composed. "I will remember how this was decided. I wish I did not have to."`,silence:`{n} sits with {his} hands folded, as if in a church where no one is speaking."`,food:`{n}: "I am not hungry for this. I will eat what I must, and I will not call it ordinary."`,murder:`{n} looks at you as if measuring a great distance. "I did not come west to become a person who can watch that and feel nothing."`}
 };
 
-const XBTR={drunkard:1.35,gambler:2.05,coward:.55,zealot:.4,dreamer:.7,paranoid:1.25,giant:.45,liar:2.2,scout:.85,aristocrat:.8,orphan:.35,prankster:.65,enslaved:.5,littlegirl:.15,littleboy:.15};
+const XBTR={drunkard:1.35,gambler:2.05,coward:.55,zealot:.4,dreamer:.7,paranoid:1.25,giant:.45,liar:2.2,scout:.85,aristocrat:.8,widow:.7,orphan:.35,prankster:.65,enslaved:.5,littlegirl:.15,littleboy:.15};
 
 const XPINTRO={
  drunkard:m=>`${nm(m)} climbs up with a care that might be dignity, or a headache, or both`,
@@ -6349,7 +6482,8 @@ const XPINTRO={
  prankster:m=>`${nm(m)} is already halfway to a joke about the seat, and then, surprisingly, sits`,
  enslaved:m=>`${nm(m)} takes a place and a share of the work without being told, and without looking owned`,
  littlegirl:m=>`${nm(m)} tells the oxen a secret, and then climbs up, still talking`,
- littleboy:m=>`${nm(m)} names the left ox, out loud, and gets in only after the ox has been informed`
+ littleboy:m=>`${nm(m)} names the left ox, out loud, and gets in only after the ox has been informed`,
+ widow:m=>`${nm(m)} checks the lashings once, as if the wagon were a house she intends to keep, and then takes her seat`
 };
 
 const XCONF={
@@ -6367,7 +6501,8 @@ const XCONF={
  prankster:{cannibal:`{n} has no joke, and does not look for one. "Don't ask me to be funny about this. I won't."`,leftSick:`"Don't," says {n}. "Please don't make leaving a person into a thing we do."`,robbed:`"That was a mean thing," says {n}. "I know the difference between a trick and a mean thing."`,refusedStrangers:`"I don't like us today," says {n}.`,noBurial:`"We should have..." says {n}. "I don't have a joke."`},
  enslaved:{cannibal:`"There are uses of a body I will not be reconciled to," says {n}. "This is one."`,leftSick:`"You left a person," says {n}. "I will remember the leaving, and the person, and who decided."`,robbed:`"So that is also in you," says {n}. "I will not pretend I am at peace."`,refusedStrangers:`"I have been the one on the road," says {n}. "I will not congratulate you."`,noBurial:`"A person is not trash," says {n}. "I have seen this done. I did not want to see it done by you."`},
  littlegirl:{cannibal:`{n} does not want to talk about the pot. She holds onto a sleeve and shakes her head, small and hard.`,leftSick:`"They were still a person," says {n}, crying. "You promised people stay. Or I thought you did."`,robbed:`{n} whispers, "Was that a bad thing? It felt like a bad thing."`,refusedStrangers:`"Why did we leave them?" says {n}. "They looked tired. I am tired sometimes too."`,noBurial:`{n} keeps asking if {vs} is cold.`},
- littleboy:{cannibal:`{n} covers his ears, then uncovers them, because he still has to live here. "I don't want to talk about it."`,leftSick:`"They were still somebody," says {n}. "That is not how you leave a somebody."`,robbed:`"I don't think heroes do that," says {n}.`,refusedStrangers:`"I don't like leaving people," says {n}. "It makes my middle feel wrong."`,noBurial:`{n} keeps asking if we can go back, even after the answer is no.`}
+ littleboy:{cannibal:`{n} covers his ears, then uncovers them, because he still has to live here. "I don't want to talk about it."`,leftSick:`"They were still somebody," says {n}. "That is not how you leave a somebody."`,robbed:`"I don't think heroes do that," says {n}.`,refusedStrangers:`"I don't like leaving people," says {n}. "It makes my middle feel wrong."`,noBurial:`{n} keeps asking if we can go back, even after the answer is no.`},
+ widow:{cannibal:`"I have been hungry," says {n}. "I have not been that, and I will not make peace with it by being polite."`,leftSick:`"I have waited for someone who did not come back," says {n}. "Do not ask me to call leaving a person a small thing."`,robbed:`"That was beneath us," says {n}. "I have had to be poor. I have not had to be this."`,refusedStrangers:`"I know the look of a person with nowhere to go," says {n}. "I will not congratulate us."`,noBurial:`"A name, and a place," says {n}. "That is not a luxury. I have learned what it costs when there is none."`}
 };
 
 const XBANTER=[
@@ -7229,6 +7364,24 @@ PV.littleboy={
  order:[`"I can!" says {n}, already running, then coming back, because he has forgotten what the job was. "Say it once more. I will do it exactly. Probably."`,`{n} salutes with the wrong hand and the right enthusiasm. "Give me a job with walking in it, or watching, or both. I have a lot of watching today."`],
  fb:[`{n} frowns, thinking with his whole forehead. "Is that a grown sentence? Can I have the short one?"`,`"Wait," says {n}. "I was looking at a bug. I can look at you now. Say it again?"`,`{n} scratches his head. "I don't know, but I can go ask the oxen, if it is that kind of question."`,`"Um," says {n}, which is his thoughtful word. "Um. I might need a clue."`,`{n} sits down to consider, as if the ground might help. "I will say maybe, which is a good answer when you are seven. Or nearly."`],
  op:{pos:[`"{o} is my friend," says {n}, simply, as if that settled a government. "We had a conversation about a rock."`,`"I like {o}," says {n}. " {o} doesn't laugh at me when I ask the same question twice. Only once."`],neg:[`{n} looks at his feet. "{o} is too loud," he says. "My middle gets tight. I go see the oxen when that happens."`,`"I don't think {o} likes me," says {n}, trying to be brave about it and not quite managing. "I still say good morning. That is manners."`],neu:[`"{o} is a person on our wagon," says {n}, carefully fair. "I have not played a game with {o} yet."`,`{n} shrugs. "I don't know a lot of things about {o}. I know {o} eats supper. That is a start."`]}
+};
+
+PV.widow={
+ greet:[`{n} looks up from a strap she has already tightened once. "{you}. Sit, if you have a moment. I was not waiting, but I am not sorry you came."`,`"{you}," says {n}, and the greeting is plain, and sufficient. "I am here. So are you. That will do for a start."`],
+ howru:[`"I am well enough to work," says {n}. "That is the measure I trust. The rest I keep to myself, unless you have a reason to ask twice."`,`"I am standing, and the wagon is still a wagon," says {n}. "I call that a fair morning."`],
+ insult:[`{n} does not rise to it. "I have been spoken to more kindly, and less accurately. Neither changes the work."`,`"If you meant to shame me," says {n}, "you will have to try a fact, not a tone. I have survived worse rooms than this one."`],
+ threat:[`{n} is very still, and not small. "I have already lost the person I could least afford to lose. Do not imagine I will be easily frightened by a raised voice."`,`"I heard you," says {n}. "I will not answer a threat with a scene. I will remember it."`],
+ praise:[`{n} lets the compliment stand a moment, then nods. "Thank you. I am not used to being seen for the work, instead of the absence. It is a better seeing."`,`"That is kind," says {n}, and the kindness is accepted without fuss. "I will try to deserve it tomorrow as well."`],
+ apology:[`{n} considers, then accepts it cleanly. "Very well. We need not spend the evening on it. I would rather go on."`,`"I heard you," says {n}. "I will take it as meant. A person who can say they were wrong is still someone I can travel with."`],
+ comfort:[`{n} sits near, not close enough to crowd. "I have no pretty speech," {he} says. "I can stay, and keep the fire, and not ask you to be finished with it."`,`"Come sit," says {n}. "Grief is not a contest, and I will not make yours smaller to make mine larger."`],
+ love:[`{n} looks at you a long time, as if measuring a true thing. "I did not think I would hear that again, and mean to answer it. I am not him, and I will not pretend the past is empty. I can still be here."`,`"That is not a small word," says {n}. "I will not rush it, and I will not run from it. Let us be careful, and honest, and still go on."`],
+ god:[`"I still speak to Him," says {n}. "I do not always like the silence that follows. I have not decided that silence is the same as absence."`,`{n} folds {his} hands a moment, then lets them be ordinary again. "Faith, for me, is getting up and doing the next right work. I leave the accounting to someone else."`],
+ death:[`"I have already had the letter," says {n}. "I know what a name costs when there is no body to bury. If it comes for me, I want the truth said, and a place, and then I want the living to go on."`,`"I am not eager for it," says {n}, "and I am not shocked by it either. I would rather arrive, and be of use until then."`],
+ food:[`{n} takes a fair share and no more. "I have learned not to skip a meal out of pride. Hunger does not make a person more faithful. {days} days, if we are careful."`,`"Food is a kind of keeping," says {n}. "I will eat, and I will see that others do. That is not greed. That is sense."`],
+ route:[`"West is a practical word," says {n}. "I did not come to make a shrine of the road. I came to finish a crossing, and to have a life on the other side of it."`,`{n} studies the country without romance. "The next water, the next grass, the next honest town. That is the map I trust."`],
+ order:[`"Give me the work," says {n}. "I prefer a clear task to a kindness that leaves me standing idle."`,`{n} nods. "Very well. I heard you. I will do it as if the wagon depended on it, which, often, it does."`],
+ fb:[`{n} waits, composed. "I am not sure I heard the question you meant. Try me again, more plainly."`,`"I understood the shape of that," says {n}, "not the use of it. Say what you need."`,`{n} considers. "I will think on it. I do not answer only to fill the air."`,`"I have nothing useful for that today," says {n}. "Ask me a thing I can put my hands to."`,`{n} lets the remark pass, then: "Some talk is only weather. I can bear weather."`],
+ op:{pos:[`"{o} has been decent," says {n}. "That is not a small thing on a long road. I have learned to keep count of decency."`,`"I am glad of {o}," says {n}. "There is a steadiness there I can work beside."`],neg:[`{n} chooses the words carefully. "{o} has made the road harder than it needed to be. I will be civil. I will not pretend I have not noticed."`,`"I have little patience left for {o}," says {n}, without raising {his} voice. "I have already spent a great deal of patience, in other years."`],neu:[`"{o} is part of this company," says {n}. "I will judge by the work, and by the days, not by a first impression."`,`{n} is fair about it. "I do not know {o} well yet. The trail will make that plainer."`]}
 };
 /* ================= EVENTS III: rivers, landmarks, endings ================= */
 const LMT={
@@ -10190,17 +10343,19 @@ function godName(m){
 function godFixLook(x){if(x)x.look=fitLook(x.look||defaultLook(x),gOf(x),ageG(x));}
 function godGender(m){
  const L=lead();
- if(m.k==='leader'){m.g=gOf(m)==='f'?'m':'f';godFixLook(m);G.members.forEach(x=>{if(x.rel==='spouse'){x.g=m.g==='f'?'m':'f';godFixLook(x);}});G._gnote='Leader gender changed; any spouse follows to stay opposite. Hair and clothes were adjusted to match.';return godMember(m);}
+ if(m.k==='leader'){m.g=gOf(m)==='f'?'m':'f';godFixLook(m);G.members.forEach(x=>{if(x.rel==='spouse'){x.g=m.g==='f'?'m':'f';godFixLook(x);if(typeof renameForGender==='function')renameForGender(x,x.g,{force:true});if(typeof reassignInvalidPers==='function'){const p3=reassignInvalidPers(ak(x),x.g,ageNum(x));if(p3&&p3!==ak(x))x.arch=p3;}}});G._gnote='Leader gender changed; any spouse follows to stay opposite and is given a fitting name. Hair and clothes were adjusted to match.';return godMember(m);}
  if(m.rel==='spouse'){G._gnote='A spouse is always the opposite gender of the leader. Change the leader (or the relationship) instead.';return godMember(m);}
  m.g=gOf(m)==='f'?'m':'f';
  const p=ak(m),p2=syncKidPers(p,m.g);
- if(p2!==p){m.arch=p2;G._gnote='Gender changed; personality is now '+PDEF[p2].n+'. Hair and clothes were adjusted to match.';}
+ if(p2!==p)m.arch=p2;
+ if(typeof reassignInvalidPers==='function'){const p3=reassignInvalidPers(ak(m),m.g,ageNum(m));if(p3&&p3!==ak(m))m.arch=p3;}
+ if(ak(m)!==p)G._gnote='Gender changed; personality is now '+(PDEF[ak(m)]&&PDEF[ak(m)].n||ak(m))+'. Hair and clothes were adjusted to match.';
  else G._gnote='Gender changed. They are now the closest opposite-gender twin of the same person (skin, hair colour, and clothing colours kept).';
  godFixLook(m);godMember(m);
 }
 function godPers(m,page){
- const items=persPickList(gOf(m)).map(p=>{
-  const why=typeof persDisabledReason==='function'?persDisabledReason(p,{age:ageNum(m),leader:m.k==='leader'}):'';
+ const items=persPickList(gOf(m),{g:gOf(m),age:ageNum(m)}).map(p=>{
+  const why=typeof persDisabledReason==='function'?persDisabledReason(p,{age:ageNum(m),leader:m.k==='leader',g:gOf(m)}):'';
   return {t:`${PDEF[p].n} — ${PDEF[p].blurb}`+(ak(m)===p?' ← current':'')+(why?` <span class="btn-sub">${esc(why)}</span>`:''),cls:p==='enslaved'?'pers-enslaved':'',dis:!!why,f:()=>{
   if(why)return;
   const g0=gOf(m),look0=m.look?JSON.parse(JSON.stringify(m.look)):m.look,grp0=ageGroup(ageNum(m));
@@ -11254,12 +11409,25 @@ const oppG=()=>SETUP.lg==='f'?'m':'f';
 function blankSlot(i,force){
  force=force||{};
  let p=force.p||(i<SLOT_DEF.length?SLOT_DEF[i]:SLOT_EXTRA[(i-SLOT_DEF.length)%SLOT_EXTRA.length]);
- const d=PDEF[p]||PDEF.hand;let g=force.g||(p==='spouse'?oppG():(d.lockG||d.g));
- let rel=force.rel||(p==='spouse'?'spouse':d.rel),age=force.age||d.age;
- if((p==='child'||p==='littlegirl'||p==='littleboy'||rel==='child'||isChildAge(age))&&!force.g){
+ const d0=PDEF[p]||PDEF.hand;let g=force.g||((p==='spouse'||force.rel==='spouse')?oppG():(d0.lockG||d0.g));
+ let rel=force.rel||(p==='spouse'?'spouse':d0.rel),age=force.age!=null?force.age:d0.age;
+ if((p==='child'||p==='littlegirl'||p==='littleboy'||rel==='child'||((typeof isChildAge==='function')?isChildAge(age):(+age||0)<13))&&!force.g){
   g=Math.random()<.5?'f':'m';
  }
- if(typeof defaultPersForNew==='function'&&isChildAge(age)){p=defaultPersForNew(age,g,p);if(lockedGender(p))g=lockedGender(p);if(PDEF[p]&&PDEF[p].rel&&rel==='child')rel=PDEF[p].rel;}
+ if(!force.keepPers&&!force._legacy){
+  if((+age||0)<13){
+   p=typeof kidPersFor==='function'?kidPersFor(g): (g==='f'?'littlegirl':'littleboy');
+   if(!force.rel&&rel!=='spouse')rel='child';
+  }else if(!SETUP.classic&&typeof randomStartPers==='function'){
+   p=randomStartPers(age,g);
+  }else if(typeof defaultPersForNew==='function'&&isChildAge(age)){
+   p=defaultPersForNew(age,g,p);
+  }
+ }else if(typeof defaultPersForNew==='function'&&(+age||0)<13){
+  p=defaultPersForNew(age,g,p);
+ }
+ if(typeof lockedGender==='function'&&lockedGender(p))g=lockedGender(p);
+ if(PDEF[p]&&PDEF[p].rel&&rel==='child'&&(+age||0)<13)rel=force.rel||PDEF[p].rel||'child';
  return {p:p,g:g,rel:rel,age:age,nm:force.nm||'',look:force.look||randomLook(g,ageGroup(age),null,{party:p!=='enslaved'&&rel!=='enslaved'}),lk:!!force.lk,relOther:force.relOther||''};
 }
 function initSlots(){
@@ -11361,7 +11529,7 @@ function normSlots(){
   }
   if(sl.rel==='spouse'){
    if(sp){const r0=PDEF[p].rel==='spouse'?'friend':PDEF[p].rel;notes.push(`Only one spouse is allowed, so ${nmx} is now your ${REL[r0].x}.`);sl.rel=r0;const f2=fitAgeRel(p,sl.rel,sl.age,L);sl.rel=f2.rel;sl.age=f2.age;}
-   else{sp=true;if(sl.g!==oppG()){sl.g=oppG();notes.push(`A spouse is always the opposite gender of the leader, so ${nmx} is now ${sl.g==='f'?'a wife':'a husband'}.`);if(sl.look)sl.look=fitLook(sl.look,sl.g,ageGroup(sl.age));}}
+   else{sp=true;if(sl.g!==oppG()){const oldNm=slotName(sl,i);sl.g=oppG();let neu=oldNm;if(typeof renameForGender==='function'){const r=renameForGender(sl,sl.g,{force:true});if(r&&r.name)neu=r.name;}else if(typeof nameForNewGender==='function'){neu=nameForNewGender(sl.g,oldNm);sl.nm=neu;}notes.push(`A spouse is always the opposite gender of the leader, so ${esc(oldNm)} is now ${sl.g==='f'?'a wife':'a husband'} named ${esc(neu)}.`);if(sl.look)sl.look=fitLook(sl.look,sl.g,ageGroup(sl.age));}}
   }
   if(sl.look)sl.look=fitLook(sl.look,sl.g,ageGroup(sl.age));
  });
@@ -11393,7 +11561,7 @@ function openPersPicker(opt){
  opt=opt||{};
  const g=opt.g||'m';
  const cur=opt.cur;
- const keys=opt.list||(typeof persPickList==='function'?persPickList(g):[]);
+ const keys=opt.list||(typeof persPickList==='function'?persPickList(g,{g:g,age:opt.age,leader:opt.leader}):[]);
  const rows=keys.map(k=>{
   const n=(PDEF[k]&&PDEF[k].n)||k;
   const blurb=(PDEF[k]&&PDEF[k].blurb)||'';
@@ -11434,7 +11602,9 @@ function bindPersField(id,gGet,onDone,meta){
 function applySetupPers(sl,k){
  if(!sl||!k)return;
  if(k==='enslaved'&&(sl.age||0)<18)return;
+ if(typeof persAllowed==='function'&&!persAllowed(k,sl.g,{age:sl.age,g:sl.g}))return;
  sl.p=syncKidPers(k,sl.g);
+ sl._persDirty=true;
  if(sl.p==='enslaved'&&(sl.age||0)<18){sl.p=syncKidPers('child',sl.g);return;}
  const d=PDEF[sl.p];
  if(d&&d.ages&&d.ages.indexOf(ageGroup(sl.age))<0)sl.age=d.age;
@@ -11444,7 +11614,7 @@ function applySetupPers(sl,k){
 function readSetup(){
  const gv=id=>{const e=$(id);return e?e.value:null;};
  const ln=gv('n0');if(ln!==null)SETUP.lname=ln.trim();
- const lg=gv('lg');if(lg&&lg!==SETUP.lg){SETUP.lg=lg;SETUP.llook=fitLook(SETUP.llook||randomLook(lg,ageGroup(SETUP.lage),null,{party:true}),lg,ageGroup(SETUP.lage));}
+ const lg=gv('lg');if(lg&&lg!==SETUP.lg){SETUP.lg=lg;SETUP.llook=fitLook(SETUP.llook||randomLook(lg,ageGroup(SETUP.lage),null,{party:true}),lg,ageGroup(SETUP.lage));if(!SETUP.lnameDirty&&typeof renameForGender==='function')renameForGender('leader',lg);}
  const lgp=gv('lag');const lan=gv('lan');
  if(lgp&&lgp!==ageGroup(SETUP.lage))SETUP.lage=AGES[lgp].def;
  else if(lan!==null&&lan!==''&&+lan!==SETUP.lage)SETUP.lage=clamp(Math.round(+lan)||35,18,85);
@@ -11456,7 +11626,7 @@ function readSetup(){
   const p=gv('p'+i);
   const g=gv('g'+i);const r=gv('r'+i);
   const ag=gv('ag'+i);const an=gv('an'+i);
-  const oldG=sl.g,oldGrp=ageGroup(sl.age);
+  const oldG=sl.g,oldAge=sl.age,oldGrp=ageGroup(sl.age);
   if(p&&p!==sl.p){
    const nextG=g||sl.g;
    sl.p=syncKidPers(p,nextG);
@@ -11465,7 +11635,14 @@ function readSetup(){
    if(d&&ARCH_REL[sl.p]&&ARCH_REL[sl.p].indexOf(sl.rel)<0)sl.rel=d.rel==='spouse'?'friend':d.rel;
    /* keep gender and appearance */
   }
-  if(g)sl.g=g;
+  if(g&&g!==sl.g){
+   sl.g=g;
+   if(!sl._nameDirty&&typeof renameForGender==='function')renameForGender(sl,sl.g);
+   if((+sl.age||0)<13){
+    if(!sl._persDirty||sl.p==='littlegirl'||sl.p==='littleboy')sl.p=(typeof kidPersFor==='function'?kidPersFor(sl.g):(sl.g==='f'?'littlegirl':'littleboy'));
+    else sl.p=syncKidPers(sl.p,sl.g);
+   }else sl.p=syncKidPers(sl.p,sl.g);
+  }else if(g)sl.g=g;
   sl.p=syncKidPers(sl.p,sl.g);
   if(r&&r!==sl.rel){
    sl.rel=r;
@@ -11478,6 +11655,11 @@ function readSetup(){
   }else if(r)sl.rel=r;
   if(ag&&ag!==oldGrp)sl.age=AGES[ag].def;
   else if(an!==null&&an!==''&&+an!==sl.age)sl.age=clamp(Math.round(+an)||sl.age,ageFloor(sl.p),ageCeil(sl.p));
+  if(!sl._persDirty&&((+oldAge||0)<13)!==((+sl.age||0)<13)){
+   if((+sl.age||0)<13)sl.p=(typeof kidPersFor==='function'?kidPersFor(sl.g):(sl.g==='f'?'littlegirl':'littleboy'));
+   else if(typeof randomStartPers==='function')sl.p=randomStartPers(sl.age,sl.g);
+  }
+  if(typeof reassignInvalidPers==='function'){const p3=reassignInvalidPers(sl.p,sl.g,sl.age);if(p3&&p3!==sl.p)sl.p=p3;}
   if(sl.g!==oldG){sl.look=fitLook(sl.look||randomLook(sl.g,ageGroup(sl.age),null,{party:sl.p!=='enslaved'&&sl.rel!=='enslaved'}),sl.g,ageGroup(sl.age));}
   else if(ageGroup(sl.age)!==oldGrp){if(!sl.lk)sl.look=randomLook(sl.g,ageGroup(sl.age),null,{party:sl.p!=='enslaved'&&sl.rel!=='enslaved'});else sl.look=fitLook(sl.look,sl.g,ageGroup(sl.age));}
  });
@@ -11527,7 +11709,7 @@ function pickNames(focusId){
    const ids=['lg','lag','lan'].concat(...SETUP.slots.map((s,i)=>['g'+i,'r'+i,'p'+i,'ag'+i,'an'+i]));
    ids.forEach(id=>{const e=$(id);if(e)e.addEventListener('change',()=>{readSetup();SETUP.slots.forEach(()=>{});pickNames();});});
    const nameIds=['n0'].concat(SETUP.slots.map((s,i)=>'n'+(i+1)));
-   nameIds.forEach(id=>{const e=$(id);if(e)e.addEventListener('change',()=>{readSetup();});});
+   nameIds.forEach(id=>{const e=$(id);if(!e)return;e.addEventListener('input',()=>{if(id==='n0')SETUP.lnameDirty=true;else{const i=+id.slice(1)-1;if(SETUP.slots[i])SETUP.slots[i]._nameDirty=true;}});e.addEventListener('change',()=>{readSetup();});});
    SETUP.slots.forEach((sl,i)=>{const b=$('lk'+i);if(b)b.addEventListener('click',()=>{readSetup();openSetupLook(i);});bindPersField('p'+i,()=>{const e=$('g'+i);return (e&&e.value)||(SETUP.slots[i]&&SETUP.slots[i].g)||'m';},(k,back)=>{if(!back&&k)applySetupPers(SETUP.slots[i],k);else readSetup();pickNames('pcard'+i);},{age:()=>SETUP.slots[i]&&SETUP.slots[i].age,leader:false});});
    const bl=$('lkL');if(bl)bl.addEventListener('click',()=>{readSetup();openSetupLook(-1);});
    const minus=$('psMinus'),plus=$('psPlus');
@@ -11549,7 +11731,8 @@ function pickNames(focusId){
   opts:[
   {t:'Next: choose a departure date',f:()=>{readSetup();normSlots();const b=setupBlob();SETUP.names=b.names;SETUP.cfg=b.cfg;pickMonth();}},
   {t:'Randomize everyone\'s looks',f:()=>{readSetup();if(!(SETUP.legacy||SETUP._legacyFilled)){SETUP.llook=randomLook(SETUP.lg,ageGroup(SETUP.lage),null,{party:true});SETUP.llkc=true;}SETUP.slots.forEach(sl=>{if(sl._legacy)return;sl.look=randomLook(sl.g,ageGroup(sl.age),null,{party:sl.p!=='enslaved'&&sl.rel!=='enslaved'});sl.lk=true;});if(typeof applyFamilySkin==='function')applyFamilySkin(SETUP.llook,SETUP.slots);pickNames();}},
-  {t:'Randomize everyone\'s names',f:()=>{readSetup();SETUP.classic=false;if(!(SETUP.legacy||SETUP._legacyFilled))SETUP.lname='';(SETUP.slots||[]).forEach(sl=>{if(!sl._legacy)sl.nm='';});if(typeof fillRandomPartyNames==='function')fillRandomPartyNames(SETUP);pickNames();}},
+  {t:'Randomize everyone\'s names',f:()=>{readSetup();SETUP.classic=false;if(!(SETUP.legacy||SETUP._legacyFilled)){SETUP.lname='';SETUP.lnameDirty=false;}(SETUP.slots||[]).forEach(sl=>{if(!sl._legacy){sl.nm='';sl._nameDirty=false;}});if(typeof fillRandomPartyNames==='function')fillRandomPartyNames(SETUP);pickNames();}},
+  {t:'Randomize everyone\'s personalities',f:()=>{readSetup();(SETUP.slots||[]).forEach(sl=>{if(sl._legacy||sl._persDirty)return;if((+sl.age||0)<13)sl.p=(typeof kidPersFor==='function'?kidPersFor(sl.g):(sl.g==='f'?'littlegirl':'littleboy'));else if(typeof randomStartPers==='function')sl.p=randomStartPers(sl.age,sl.g);});pickNames();}},
   {t:(SETUP.legacy||SETUP._legacyFilled)?'Restore the inherited party':'Reset to the classic party',f:()=>{
     if(SETUP.legacy||SETUP._legacyFilled){
       SETUP._legacyFilled=false;SETUP.slots=null;
@@ -11557,7 +11740,7 @@ function pickNames(focusId){
       if(typeof fillLegacyOpenSlots==='function')fillLegacyOpenSlots();
       SETUP._legacyFilled=true;pickNames();
     }else{
-      SETUP.classic=true;SETUP.slots=null;SETUP.nComp=4;SETUP.lname=SETUP.lg==='f'?'Ruth':'Ezra';SETUP.lage=35;SETUP.llook=null;SETUP.llkc=false;initSlots();(SETUP.slots||[]).forEach((sl,i)=>{sl.nm=defName(sl.p,sl.g,[SETUP.lname].concat(SETUP.slots.slice(0,i).map(s=>s.nm)));});pickNames();
+      SETUP.classic=true;SETUP.slots=null;SETUP.nComp=4;SETUP.lname=SETUP.lg==='f'?'Ruth':'Ezra';SETUP.lnameDirty=false;SETUP.lage=35;SETUP.llook=null;SETUP.llkc=false;initSlots();(SETUP.slots||[]).forEach((sl,i)=>{sl.nm=defName(sl.p,sl.g,[SETUP.lname].concat(SETUP.slots.slice(0,i).map(s=>s.nm)));});pickNames();
     }
   }},
   {t:`God Mode: ${SETUP.god?'ON (unlimited money, edit anything)':'off'} — tap to ${SETUP.god?'turn off':'turn on'}`,cls:SETUP.god?'red':'',f:()=>{readSetup();SETUP.god=!SETUP.god;if(!SETUP.god&&(SETUP.nComp||0)>MAX_COMP)setPartySize(MAX_COMP);else pickNames();}},
@@ -11684,7 +11867,7 @@ function showTitle(){
  stopTravel();
  G=null;
  const sv=loadGame();
- const clearLeg=()=>{SETUP.legacy=null;SETUP._legacyFilled=false;SETUP.larch=null;SETUP.legacyYears=null;SETUP.slots=null;SETUP.nComp=4;};
+ const clearLeg=()=>{SETUP.legacy=null;SETUP._legacyFilled=false;SETUP.larch=null;SETUP.legacyYears=null;SETUP.slots=null;SETUP.nComp=4;SETUP.lnameDirty=false;};
  const o=[{t:'Begin a new journey',f:()=>{clearLeg();SETUP.god=false;pickPro();}},{t:'GOD MODE: a custom journey <span class="dim" style="color:#e0c690">(unlimited money, resurrect, edit anything; scored separately)</span>',cls:'red',f:()=>{clearLeg();SETUP.god=true;pickPro();}}];
  if(sv)o.push({t:`Continue the journey (${esc(sv.members[0].name)}, ${Math.round(sv.miles)} miles, day ${sv.day}${sv.god?', GOD MODE':''})`,f:()=>{G=sv;if(!G.started)G.started=true;Q.length=0;menu();}});
  o.push({t:'How the trail works',f:howTo});
