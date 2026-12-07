@@ -89,11 +89,16 @@ body{background:#140b05;color:#2a1608;font-family:'Palatino Linotype','Book Anti
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn .k{flex:none;min-width:24px;height:24px;line-height:22px;text-align:center;border:1px solid #c9a35c;background:#2a170c;color:#e8cf93;font-size:13px;border-radius:3px;font-weight:bold}
 .btn.red{background:linear-gradient(#8a3524,#5e2015 55%,#4a180f)}
-.btn.pers-enslaved,body.layout-new .btn.pers-enslaved,body.layout-classic .btn.pers-enslaved{background:linear-gradient(#8a4a28,#6a3218 55%,#542818);border-color:#b8733a;color:#f8e6c0;box-shadow:inset 0 0 0 1px rgba(210,140,70,.45),inset 0 1px 0 rgba(255,220,160,.25),0 2px 3px rgba(0,0,0,.5)}
-.btn.pers-enslaved:hover:not(:disabled),body.layout-new .btn.pers-enslaved:hover:not(:disabled),body.layout-classic .btn.pers-enslaved:hover:not(:disabled){background:linear-gradient(#9a5830,#7a3c20 55%,#5c2e1c)}
-.btn.pers-enslaved .k{background:#4a2010;border-color:#d4a060;color:#f3d9a4}
-select.sel.pers-enslaved{background:#c9a06a;border-color:#8a4a22;color:#2a1408}
-select.sel-pers option[value="enslaved"],select.sel-pers option.pers-enslaved{background:#c4844a;color:#2a1408}
+.btn.pers-enslaved,body.layout-new .btn.pers-enslaved,body.layout-classic .btn.pers-enslaved,
+.persheet-item.pers-enslaved,.persbtn.pers-enslaved{
+  background-color:#8a1010;background-image:linear-gradient(#c01810,#8a1010 55%,#6a0c0c);border-color:#4a0808;color:#fff;
+  box-shadow:inset 0 0 0 1px rgba(255,200,180,.25),0 2px 3px rgba(0,0,0,.45)}
+.btn.pers-enslaved:hover:not(:disabled),body.layout-new .btn.pers-enslaved:hover:not(:disabled),body.layout-classic .btn.pers-enslaved:hover:not(:disabled),
+.persheet-item.pers-enslaved:hover,.persbtn.pers-enslaved:hover{
+  background-color:#9a1410;background-image:linear-gradient(#d42018,#9a1410 55%,#7a0e0c);color:#fff}
+.btn.pers-enslaved .k{background:#4a0808;border-color:#f0c0b0;color:#fff}
+.persheet-item.pers-enslaved .dim{color:#ffe8e0}
+.persbtn{min-width:0;flex:1 1 8em;text-align:left}
 .btn.new .k{background:#8a1a10;border-color:#e8a070;color:#fff}
 .store{width:100%;border-collapse:collapse;font-size:15px}
 .store td{padding:6px 3px;border-bottom:1px dotted rgba(80,40,10,.45);vertical-align:middle}
@@ -147,15 +152,28 @@ hr.s{border:0;border-top:1px dashed #7a5a2a;margin:10px 0}
 .sbtn:active{background:#4a2a10}
 input.txt.num{width:74px;min-height:40px;margin:0;padding:6px}
 .warn{border:1px solid #8a2a10;background:rgba(160,50,20,.12);padding:6px 8px;margin:6px 0;font-size:14px;color:#6a1a08}
-.lkhead{display:flex;gap:12px;align-items:center;margin-bottom:8px}.lkhead .port.big,.lkhead .portwrap.big{float:none;margin:0}.lkst{display:flex;gap:6px;flex-wrap:wrap}.lkst span{text-align:center}.lkst i{display:block;font-size:11px}
+.lkhead{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 -16px 8px;padding:8px 16px 10px;position:sticky;top:0;z-index:5;background:linear-gradient(135deg,#e4d09b,#d2b97f 55%,#c4a569);border-bottom:2px solid #7a5a2a;box-shadow:0 6px 12px rgba(40,20,0,.28)}
+.lkhead .port.big,.lkhead .portwrap.big{float:none;margin:0}
+.lkst{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;min-width:0}
+.lkst span{text-align:center;flex:none}.lkst i{display:block;font-size:11px}
+@media(max-width:560px){.lkhead{margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px}}
+.lkrows{padding-bottom:8px}
 .pgwho{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;padding:8px 10px;border:1px solid #7a5a2a;background:rgba(255,240,200,.4);border-radius:4px}
 .pglabel{font-size:18px;line-height:1.25;color:#4a1a0c}
 .pgnav{display:flex;gap:6px;flex-wrap:wrap}
 .pgnav .sbtn{min-height:40px}
 .pgnav .sbtn[disabled]{opacity:.4;cursor:default}
-.lkrow{display:flex;align-items:center;gap:6px;margin:3px 0}.lkrow label{flex:0 0 108px;font-size:14px}.lkrow span{flex:1;text-align:center;font-weight:bold}
-.lkid{margin:0 0 10px;padding:8px;border:1px solid #7a5a2a;background:rgba(255,240,200,.4);border-radius:4px}
-.lkid .lkrow select.sel{flex:1;min-width:0}
+.lkid,.lkrows{--lk-lab:5.6em;--lk-btn:44px}
+.lkrow{display:grid;grid-template-columns:var(--lk-lab) var(--lk-btn) minmax(0,1fr) var(--lk-btn);align-items:center;column-gap:6px;row-gap:0;margin:3px 0;min-width:0;max-width:100%;flex-wrap:nowrap}
+.lkrow>label{grid-column:1;min-width:0;max-width:100%;width:auto;flex:none;font-size:13px;line-height:1.2;overflow-wrap:break-word;hyphens:manual}
+.lkrow>button.sbtn,.lkrow>.lkarr{grid-column:auto;width:var(--lk-btn);min-width:var(--lk-btn);max-width:var(--lk-btn);padding-left:0;padding-right:0;justify-self:center;flex:none;box-sizing:border-box}
+.lkrow>span,.lkrow>.lkval{min-width:0;text-align:center;font-weight:bold;line-height:1.2;overflow-wrap:anywhere}
+.lkid{margin:0 0 10px;padding:8px 0;border:1px solid #7a5a2a;background:rgba(255,240,200,.4);border-radius:4px;min-width:0}
+.lkid .lkrow{grid-template-columns:var(--lk-lab) minmax(0,1fr)}
+.lkid .lkrow>label{grid-column:1}
+.lkid .lkrow>.lkctl,.lkid .lkrow>select,.lkid .lkrow>input{grid-column:2;min-width:0;width:100%;max-width:100%}
+.lkctl{display:flex;gap:6px;align-items:center;min-width:0;flex-wrap:wrap}
+.lkctl .sel,.lkctl .txt{min-width:0;flex:1 1 5.5em}
 .lkid .warn{margin:6px 0 0}
 .acts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:8px 0;align-items:stretch}
 .acts .sbtn{grid-column:span 2;width:100%;min-width:0;min-height:52px;height:100%;flex:none;box-sizing:border-box;white-space:normal;overflow:hidden;text-overflow:clip;word-break:normal;overflow-wrap:normal;hyphens:none;line-height:1.2;text-align:center;font-size:13px;padding:6px 4px;display:flex;align-items:center;justify-content:center}
@@ -245,8 +263,8 @@ body{font-size:clamp(15px,4.2vw,17px)}
 .pc i{white-space:normal;overflow:visible;text-overflow:unset;overflow-wrap:anywhere;max-width:100%}
 .rrow,.rrow-txt,.rrow-name{min-width:0;white-space:normal;overflow-wrap:break-word}
 .rsec-h,.pglabel{overflow-wrap:anywhere}
-.lkrow{flex-wrap:wrap}
-.lkrow label{flex:0 1 auto;min-width:0;max-width:100%;overflow-wrap:anywhere}
+.lkrow{flex-wrap:nowrap}
+.lkrow>label{min-width:0;overflow-wrap:break-word}
 .nmrow{flex-wrap:wrap}
 .nmrow label{width:auto;min-width:0;flex:0 1 auto}
 .acts .sbtn,body.layout-new .acts .sbtn,body.layout-classic .acts .sbtn,.talkconfirm .sbtn{
@@ -271,6 +289,19 @@ body{font-size:clamp(15px,4.2vw,17px)}
  .btn{font-size:clamp(14px,4vw,16px)}
 }
 body.layout-new .btn{font-size:clamp(15px,4.2vw,17px)}
+
+
+.persheet{display:flex;flex-direction:column;gap:6px;min-width:0;margin:6px 0}
+.persheet-item{display:flex;align-items:flex-start;gap:8px;width:100%;box-sizing:border-box;text-align:left;min-height:44px;padding:8px 10px;font:inherit;font-size:15px;line-height:1.25;border:2px solid #4a2a10;background:linear-gradient(#efe0b8,#e0cc96);color:#2a1608;border-radius:4px;cursor:pointer;min-width:0}
+.persheet-item:focus{outline:2px solid #5a1c10;outline-offset:2px}
+.persheet-item.cur{box-shadow:inset 0 0 0 2px #5a1c10}
+.persheet-mark{flex:none;width:1.1em;font-weight:bold;line-height:1.3}
+.persheet-txt{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.persheet-txt b{display:block}
+.persheet-txt .dim{display:block;font-size:12px;line-height:1.3;margin-top:2px}
+
+
+body.look-edit #paper,body.pers-pick #paper{padding-bottom:calc(160px + env(safe-area-inset-bottom,0px))}
 
 </style>
 </head>
@@ -1080,6 +1111,7 @@ function newGame(pro,names,month,lg,cfg,opts){
   onFoot:false,starve:0,lowTrDays:{},bq:[],guide:null,visited:{},strangersMet:0,hunts:0,deaths:0,corpse:null,thirst:0,started:false,over:false,carry:100,holeDays:0,meat:0,fish:0,wanted:0,revenge:[],journal:[],startCount:0,
   god:!!opts.god,cheats:{},unlockAll:false,gone:[],sceneSeen:{},captives:[],capN:0,wellRested:0,ensRation:'meager',illNew:0,haunted:0,desperateFood:0,evRecent:[],sawRandomEvent:false,giftCandy:0,giftTobacco:0,giftCoffee:0,giftRibbon:0,giftKnife:0,giftBook:0,giftToy:0,giftWhiskey:0};
  members.forEach(m=>{if(m.k!=='leader'&&typeof pickBs==='function')pickBs(m);if(typeof autoShackleIfNeeded==='function')autoShackleIfNeeded(m);});
+ if(typeof applyFamilySkin==='function')applyFamilySkin(lm.look,members.filter(x=>x!==lm));
  if(opts.seed!=null&&opts.seed!==false){seedRng(+opts.seed);G.seed=(+opts.seed)>>>0;G.rngs=rngState();}
  else if(useTestRng()){_rngSeeded=false;G.seed=freshSeed();}
  else{const s=freshSeed();seedRng(s);G.seed=s;G.rngs=s;}
@@ -1694,15 +1726,24 @@ function histConfirmQuit(){
 }
 function histOnPop(e){
  if(NAV.quit){NAV.quit=false;return;}
+ const esc=UI&&UI.esc;
+ const canEsc=esc!=null&&UI.opts&&UI.opts[esc]&&typeof UI.opts[esc].f==='function';
+ if(canEsc&&!isTitleScreen()){
+  NAV.popping=true;
+  try{UI.opts[esc].f();}
+  finally{
+   NAV.popping=false;
+   try{history.pushState({sfw:'screen',title:(UI&&UI.title)||'',mode:(G&&G.mode)||''},'',location.href);}catch(err){}
+  }
+  return;
+ }
  if(isTitleScreen()||!G||!G.started){
   histConfirmQuit();
   return;
  }
  NAV.popping=true;
  try{
-  const esc=UI&&UI.esc;
-  if(esc!=null&&UI.opts&&UI.opts[esc]&&UI.opts[esc].f)UI.opts[esc].f();
-  else if(G&&G.started&&typeof menu==='function'&&G.mode!=='hunt')menu();
+  if(G&&G.started&&typeof menu==='function'&&G.mode!=='hunt')menu();
   else if(typeof showTitle==='function')showTitle();
  }finally{
   NAV.popping=false;
@@ -1817,12 +1858,61 @@ function fitLook(l,g,grp){
  if(g==='f'||grp==='child')o.fh=0;
  return o;
 }
-function randomLook(g,grp,rnd){
+function isStoryLookPerson(m){
+ if(!m)return false;
+ if(m.kind||m.storyLook)return true;
+ if(m.rel==='captive'||m.rel==='enslaved')return true;
+ if(typeof isCaptive==='function'&&isCaptive(m))return true;
+ const a=typeof ak==='function'?ak(m):m.arch;
+ if(a==='enslaved')return true;
+ if(m.enslaved||(typeof enslavedNow==='function'&&enslavedNow(m)))return true;
+ return false;
+}
+function partySkinPool(){return [0,0,0,1,1,1,1,1,2,2,2,3];}
+function storySkinPool(){return [0,1,1,2,2,3,3,4,5,6,7];}
+function pickSkin(rnd,opt){
+ opt=opt||{};
+ const pk=a=>a[Math.floor(rnd()*Math.max(1,a.length))];
+ if(opt.skinFrom!=null&&opt.skinFrom>=0)return Math.max(0,Math.min(SKIN.length-1,Math.floor(+opt.skinFrom)));
+ if(opt.party)return pk(partySkinPool());
+ return pk(storySkinPool());
+}
+function familySkinHint(m){
+ if(!m)return null;
+ const child= (typeof isChildAge==='function'&&isChildAge(ageNum?ageNum(m):m.age))||m.rel==='child'||m.bornOnTrail;
+ if(!child)return null;
+ const from=x=>x&&x.look&&x.look.sk>=0?x.look.sk:null;
+ if(typeof SETUP!=='undefined'&&SETUP&&(m._setupI!=null||m.k==='x'+m._setupI)){
+  const sp=(SETUP.slots||[]).find(s=>s&&s.rel==='spouse');
+  const a=from({look:sp&&sp.look}),b=from({look:SETUP.llook});
+  if(a!=null)return a;if(b!=null)return b;
+ }
+ if(typeof G!=='undefined'&&G&&G.members){
+  const sp=G.members.find(x=>x&&x.st==='ok'&&(x.rel==='spouse'||x.k==='spouse'));
+  const L=G.members[0];
+  const a=from(sp),b=from(L);
+  if(a!=null)return a;if(b!=null)return b;
+ }
+ return null;
+}
+function applyFamilySkin(leaderLook,slots){
+ const skins=[];
+ if(leaderLook&&leaderLook.sk>=0)skins.push(leaderLook.sk);
+ (slots||[]).forEach(sl=>{if(sl&&sl.rel==='spouse'&&sl.look&&sl.look.sk>=0)skins.push(sl.look.sk);});
+ if(!skins.length)return;
+ const base=skins[0];
+ (slots||[]).forEach(sl=>{
+  if(!sl||!sl.look)return;
+  if(sl.rel==='child'||sl.rel==='nibling'||(typeof isChildAge==='function'&&isChildAge(sl.age)))sl.look.sk=base;
+ });
+}
+function randomLook(g,grp,rnd,opt){
  rnd=rnd||Math.random;
+ opt=opt||{};
  const pk=a=>a[Math.floor(rnd()*Math.max(1,a.length))];
  const fem=g==='f';
  const elder=grp==='elder',mid=grp==='middle',kid=grp==='child';
- const l={sk:pk([0,1,1,2,2,3,3,4,5,6,7]),gl:rnd()<(elder?.3:.14)?pk([1,2]):0,sc:rnd()<.12?pk([1,2,3,4,5,6,7,8]):0,ax:0,axc:pk([0,1,2,3,4,5,6,7])};
+ const l={sk:pickSkin(rnd,opt),gl:rnd()<(elder?.3:.14)?pk([1,2]):0,sc:rnd()<.12?pk([1,2,3,4,5,6,7,8]):0,ax:0,axc:pk([0,1,2,3,4,5,6,7])};
  if(fem)l.hs=kid?pk([4,6,7,10,10,14,16]):pk([4,4,5,6,7,9,10,14,15,16,16]);
  else if(kid)l.hs=pk([1,2,3,8,11]);
  else l.hs=pk([1,2,2,3,8,11,12,elder?13:2,elder?0:2,elder?13:11]);
@@ -1841,7 +1931,9 @@ function randomLook(g,grp,rnd){
 function defaultLook(m){
  let h=portHash((m.name||'x')+(ak(m)||'')+gOf(m));
  const rnd=()=>{h=(Math.imul(h,1664525)+1013904223)>>>0;return h/4294967296;};
- return randomLook(gOf(m),ageG(m),rnd);
+ const opt={party:!isStoryLookPerson(m)};
+ const sk=familySkinHint(m);if(sk!=null)opt.skinFrom=sk;
+ return randomLook(gOf(m),ageG(m),rnd,opt);
 }
 function lookOf(m){if(!m.look)m.look=defaultLook(m);else if(!lookGenderOk(m.look,gOf(m)))m.look=fitLook(m.look,gOf(m),ageG(m));return m.look;}
 function portState(m){
@@ -2349,6 +2441,7 @@ function bindPersonNav(nav){
 }
 
 function show(o){
+ document.body.classList.remove("look-edit","pers-pick");
  stopTravel();
  if(G&&G.members){
   try{enforceLoyal();}catch(e){}
@@ -9735,7 +9828,7 @@ function godMember(m){
  if(m.k!=='leader')o.push({t:`Loyalty: ${m.loyal?'<b>ENTIRELY LOYAL</b>':(G.cheats.loyal?'loyal (whole-party switch is on)':'normal')} (tap to toggle)`,f:()=>{m.loyal=!m.loyal;enforceLoyal();G._gnote=m.loyal?esc(m.name)+' is now entirely loyal: never deserts, mutinies or refuses, trust stays full.':esc(m.name)+' is a free agent again.';godMember(m);}});
  o.push({t:`Age: ${ageNum(m)} (${AGES[ageGroup(ageNum(m))].n}) — change…`,f:()=>godAge(m)});
  o.push({t:'Change appearance (portrait picker)…',f:()=>openGodLook(m)});
- o.push({t:'Randomize look',f:()=>{m.look=randomLook(gOf(m),ageG(m));G._gnote=esc(m.name)+"'s look was randomized.";godMember(m);}});
+ o.push({t:'Randomize look',f:()=>{const opt={party:typeof isStoryLookPerson==='function'?!isStoryLookPerson(m):true};const sk=typeof familySkinHint==='function'?familySkinHint(m):null;if(sk!=null)opt.skinFrom=sk;m.look=randomLook(gOf(m),ageG(m),null,opt);G._gnote=esc(m.name)+"'s look was randomized.";godMember(m);}});
  o.push({t:'Edit name…',f:()=>godName(m)});
  o.push({t:`Gender: ${gOf(m)==='f'?'female':'male'} (toggle)`,f:()=>godGender(m)});
  if(m.k!=='leader')o.push({t:'Change personality…',f:()=>godPers(m,0)});
@@ -9884,7 +9977,7 @@ function godAddMake(age){
  const m={k:k,arch:p,g:lockedGender(p)||g,rel:rel,name:nm0,age:f.age,look:null,hp:100,mor:70,tr:Math.min(100,PDEF[p].tr+10),st:'ok',ail:null,said:{},conf:{},sec:{},fl:{},bs:0,loyal:false,mem:[]};
  if(rel==='enslaved')m.tr=Math.min(m.tr,22);if(rel==='freed'){m.freed=true;m.tr=Math.max(m.tr,48);}
  if(k===p)delete m.arch;
- m.look=randomLook(g,ageGroup(m.age));pickBs(m);if(typeof autoShackleIfNeeded==='function')autoShackleIfNeeded(m);
+ m.look=randomLook(g,ageGroup(m.age),null,{party:typeof isStoryLookPerson==='function'?!isStoryLookPerson(m):true});pickBs(m);if(typeof autoShackleIfNeeded==='function')autoShackleIfNeeded(m);
  G.members.push(m);G.lowTrDays[m.k]=0;log(`${m.name} joined the party.`);
  G._gnote=`${esc(m.name)} (${PDEF[p].n}, ${m.age}) joins as your ${relNoun(m)}. Edit name, age, look or loyalty below.`;godMember(m);
 }
@@ -10468,7 +10561,7 @@ function evBirth(m){
  const baby={
   k:typeof godUniqueKey==='function'?godUniqueKey('b'):('b'+(G.members.length+1)),
   arch:'child',g:g,rel:'other',relOther:'child of the party',name:name,
-  age:0,look:typeof randomLook==='function'?randomLook(g,'child'):null,
+  age:0,look:typeof randomLook==='function'?randomLook(g,'child',null,{party:true,skinFrom:(m.look&&m.look.sk)}):null,
   hp:80,mor:70,tr:60,st:'ok',ail:null,said:{},conf:{},sec:{},fl:{},bs:0,loyal:false,mem:[],
   bornOnTrail:true,parentOf:null,parents:[m.k,other?other.k:null].filter(Boolean)
  };
@@ -10687,14 +10780,15 @@ function blankSlot(i,force){
   g=Math.random()<.5?'f':'m';
  }
  if(typeof defaultPersForNew==='function'&&isChildAge(age)){p=defaultPersForNew(age,g,p);if(lockedGender(p))g=lockedGender(p);if(PDEF[p]&&PDEF[p].rel&&rel==='child')rel=PDEF[p].rel;}
- return {p:p,g:g,rel:rel,age:age,nm:force.nm||'',look:force.look||randomLook(g,ageGroup(age)),lk:!!force.lk,relOther:force.relOther||''};
+ return {p:p,g:g,rel:rel,age:age,nm:force.nm||'',look:force.look||randomLook(g,ageGroup(age),null,{party:p!=='enslaved'&&rel!=='enslaved'}),lk:!!force.lk,relOther:force.relOther||''};
 }
 function initSlots(){
  const n=clamp(SETUP.nComp||4,0,maxCompanions(!!SETUP.god));if(n<1&&!(SETUP.allowSolo)){SETUP.nComp=1;}
  SETUP.nComp=clamp(SETUP.nComp||4,SETUP.allowSolo?0:1,maxCompanions(!!SETUP.god));
  const nn=SETUP.nComp;
  SETUP.slots=Array.from({length:nn},(_,i)=>blankSlot(i));
- if(!SETUP.llook)SETUP.llook=randomLook(SETUP.lg,ageGroup(SETUP.lage));
+ if(!SETUP.llook)SETUP.llook=randomLook(SETUP.lg,ageGroup(SETUP.lage),null,{party:true});
+ if(typeof applyFamilySkin==='function')applyFamilySkin(SETUP.llook,SETUP.slots);
  if(!SETUP.classic){if(typeof fillRandomPartyNames==='function')fillRandomPartyNames(SETUP);}
 }
 function setPartySize(n){
@@ -10703,6 +10797,7 @@ function setPartySize(n){
  if(!SETUP.slots)initSlots();
  while(SETUP.slots.length<n)SETUP.slots.push(blankSlot(SETUP.slots.length));
  while(SETUP.slots.length>n)SETUP.slots.pop();
+ if(typeof applyFamilySkin==='function')applyFamilySkin(SETUP.llook,SETUP.slots);
  pickNames();
 }
 const slotName=(sl,i)=>sl.nm||defName(sl.p,sl.g,SETUP.slots.slice(0,i).map((x,j)=>x.nm||defName(x.p,x.g,[])).concat([SETUP.lname||(SETUP.lg==='f'?'Ruth':'Ezra')]));
@@ -10718,6 +10813,7 @@ function setHasSpouse(on){
   SETUP.slots=(SETUP.slots||[]).filter(s=>s.rel!=='spouse');
  }
  SETUP.nComp=SETUP.slots.length;
+ if(typeof applyFamilySkin==='function')applyFamilySkin(SETUP.llook,SETUP.slots);
  pickNames();
 }
 function setChildCount(n){
@@ -10740,6 +10836,7 @@ function setChildCount(n){
   kids=(SETUP.slots||[]).map((s,i)=>({s,i})).filter(x=>x.s.rel==='child'||x.s.p==='child'||x.s.p==='littlegirl'||x.s.p==='littleboy');
  }
  SETUP.nComp=SETUP.slots.length;
+ if(typeof applyFamilySkin==='function')applyFamilySkin(SETUP.llook,SETUP.slots);
  pickNames();
 }
 
@@ -10763,10 +10860,68 @@ function normSlots(){
  if(SETUP.llook)SETUP.llook=fitLook(SETUP.llook,SETUP.lg,ageGroup(SETUP.lage));
  SETUP.notes=notes;
 }
+
+function persFieldHtml(id,cur,g){
+ const n=(PDEF[cur]&&PDEF[cur].n)||cur||'Personality';
+ const ens=cur==='enslaved';
+ return `<input type="hidden" id="${id}" value="${esc(cur||'')}"><button type="button" class="sbtn persbtn${ens?' pers-enslaved':''}" id="${id}btn" aria-haspopup="listbox" aria-expanded="false" aria-label="Personality: ${esc(n)}">${esc(n)}</button>`;
+}
+function persPickerKeys(e){
+ const items=[...document.querySelectorAll('#persheet .persheet-item')];
+ if(!items.length)return false;
+ const i=items.indexOf(document.activeElement);
+ let n=i;
+ if(e.key==='ArrowDown'||e.key==='Down')n=i<0?0:Math.min(items.length-1,i+1);
+ else if(e.key==='ArrowUp'||e.key==='Up')n=i<0?items.length-1:Math.max(0,i-1);
+ else if(e.key==='Home')n=0;
+ else if(e.key==='End')n=items.length-1;
+ else return false;
+ if(e.preventDefault)e.preventDefault();
+ items[n].focus();
+ if(items[n].scrollIntoView)items[n].scrollIntoView({block:'nearest'});
+ return true;
+}
+function openPersPicker(opt){
+ opt=opt||{};
+ const g=opt.g||'m';
+ const cur=opt.cur;
+ const keys=opt.list||(typeof persPickList==='function'?persPickList(g):[]);
+ const rows=keys.map(k=>{
+  const n=(PDEF[k]&&PDEF[k].n)||k;
+  const blurb=(PDEF[k]&&PDEF[k].blurb)||'';
+  const on=k===cur;
+  const ens=k==='enslaved';
+  return `<button type="button" class="persheet-item${ens?' pers-enslaved':''}${on?' cur':''}" role="option" aria-selected="${on?'true':'false'}" data-p="${esc(k)}"><span class="persheet-mark" aria-hidden="true">${on?'✓':''}</span><span class="persheet-txt"><b>${esc(n)}</b>${blurb?`<span class="dim">${esc(blurb)}</span>`:''}</span></button>`;
+ }).join('');
+ show({title:opt.title||'Personality',art:'title',noPorts:true,hist:'push',
+  html:`<p class="dim">Choose a personality. The same one may appear more than once in a party.</p><div class="persheet" id="persheet" role="listbox" aria-label="Personality">${rows}</div>`,
+  opts:[{t:'Back',f:()=>{if(opt.onBack)opt.onBack();}}],
+  esc:0,onKey:persPickerKeys,bind:()=>{document.body.classList.add("pers-pick");
+   const box=$('persheet');if(!box)return;
+   box.querySelectorAll('.persheet-item').forEach(b=>b.addEventListener('click',()=>{
+    const k=b.getAttribute('data-p');
+    if(opt.onPick)opt.onPick(k);
+   }));
+   const curEl=box.querySelector('.persheet-item.cur')||box.querySelector('.persheet-item');
+   if(curEl){try{curEl.focus();}catch(e){}}
+  }});
+}
+function bindPersField(id,gGet,onDone){
+ const b=$(id+'btn');if(!b)return;
+ b.addEventListener('click',()=>{
+  const cur=($(id)&&$(id).value)||'';
+  const g=typeof gGet==='function'?gGet():'m';
+  openPersPicker({cur,g,onPick:k=>{
+   const h=$(id);if(h)h.value=k;
+   if(onDone)onDone(k,false);
+  },onBack:()=>{if(onDone)onDone(null,true);}});
+ });
+}
+
 function readSetup(){
  const gv=id=>{const e=$(id);return e?e.value:null;};
  const ln=gv('n0');if(ln!==null)SETUP.lname=ln.trim();
- const lg=gv('lg');if(lg&&lg!==SETUP.lg){SETUP.lg=lg;SETUP.llook=fitLook(SETUP.llook||randomLook(lg,ageGroup(SETUP.lage)),lg,ageGroup(SETUP.lage));}
+ const lg=gv('lg');if(lg&&lg!==SETUP.lg){SETUP.lg=lg;SETUP.llook=fitLook(SETUP.llook||randomLook(lg,ageGroup(SETUP.lage),null,{party:true}),lg,ageGroup(SETUP.lage));}
  const lgp=gv('lag');const lan=gv('lan');
  if(lgp&&lgp!==ageGroup(SETUP.lage))SETUP.lage=AGES[lgp].def;
  else if(lan!==null&&lan!==''&&+lan!==SETUP.lage)SETUP.lage=clamp(Math.round(+lan)||35,18,85);
@@ -10795,13 +10950,13 @@ function readSetup(){
    if(sl.age<rng[0]||sl.age>rng[1]){
     const grp0=ageGroup(sl.age);
     sl.age=relDefaultAge(r,SETUP.lage,sl.p);
-    if(sl.look&&ageGroup(sl.age)!==grp0){if(!sl.lk)sl.look=randomLook(sl.g,ageGroup(sl.age));else sl.look=fitLook(sl.look,sl.g,ageGroup(sl.age));}
+    if(sl.look&&ageGroup(sl.age)!==grp0){if(!sl.lk)sl.look=randomLook(sl.g,ageGroup(sl.age),null,{party:sl.p!=='enslaved'&&sl.rel!=='enslaved'});else sl.look=fitLook(sl.look,sl.g,ageGroup(sl.age));}
    }
   }else if(r)sl.rel=r;
   if(ag&&ag!==oldGrp)sl.age=AGES[ag].def;
   else if(an!==null&&an!==''&&+an!==sl.age)sl.age=clamp(Math.round(+an)||sl.age,ageFloor(sl.p),ageCeil(sl.p));
-  if(sl.g!==oldG){sl.look=fitLook(sl.look||randomLook(sl.g,ageGroup(sl.age)),sl.g,ageGroup(sl.age));}
-  else if(ageGroup(sl.age)!==oldGrp){if(!sl.lk)sl.look=randomLook(sl.g,ageGroup(sl.age));else sl.look=fitLook(sl.look,sl.g,ageGroup(sl.age));}
+  if(sl.g!==oldG){sl.look=fitLook(sl.look||randomLook(sl.g,ageGroup(sl.age),null,{party:sl.p!=='enslaved'&&sl.rel!=='enslaved'}),sl.g,ageGroup(sl.age));}
+  else if(ageGroup(sl.age)!==oldGrp){if(!sl.lk)sl.look=randomLook(sl.g,ageGroup(sl.age),null,{party:sl.p!=='enslaved'&&sl.rel!=='enslaved'});else sl.look=fitLook(sl.look,sl.g,ageGroup(sl.age));}
  });
 }
 function setupBlob(){
@@ -10828,7 +10983,7 @@ function pickNames(focusId){
   <div class="row2"><input class="txt" id="n${i+1}" maxlength="14" value="${esc(slotName(sl,i))}" style="flex:1;min-width:120px"></div>
   <div class="row2"><label>Gender</label>${sel('g'+i,[['m','Male'],['f','Female']],sl.g)}<label>Relation</label>${sel('r'+i,rels,sl.rel)}</div>${otherBox}
   <div class="row2"><label>Age</label>${ageSel('ag'+i,'an'+i,sl.age,ageFloor(sl.p))}</div>
-  <div class="row2"><label>Personality</label>${(function(){const vals=persPickList(sl.g).map(k=>[k,PDEF[k].n]);const cls='sel sel-pers'+(sl.p==='enslaved'?' pers-enslaved':'');return `<select class="${cls}" id="p${i}">`+vals.map(v=>`<option value="${v[0]}"${v[0]===sl.p?' selected':''}${v[0]==='enslaved'?' class="pers-enslaved"':''}>${v[1]}</option>`).join('')+'</select>';})()}<button class="sbtn" type="button" id="lk${i}">Look…</button><button class="sbtn" type="button" id="rk${i}">Randomize look</button></div></div>`;}).join('');
+  <div class="row2"><label>Personality</label>${persFieldHtml('p'+i,sl.p,sl.g)}<button class="sbtn" type="button" id="lk${i}">Look…</button><button class="sbtn" type="button" id="rk${i}">Randomize look</button></div></div>`;}).join('');
  const noteHtml=SETUP.notes&&SETUP.notes.length?`<div class="warn">${SETUP.notes.map(n=>'⚠ '+n).join('<br>')}</div>`:'';
  const nC=SETUP.slots.length;
  const nKids=setupChildCount();const hasSp=setupHasSpouse();
@@ -10840,7 +10995,7 @@ function pickNames(focusId){
    ids.forEach(id=>{const e=$(id);if(e)e.addEventListener('change',()=>{readSetup();SETUP.slots.forEach(()=>{});pickNames();});});
    const nameIds=['n0'].concat(SETUP.slots.map((s,i)=>'n'+(i+1)));
    nameIds.forEach(id=>{const e=$(id);if(e)e.addEventListener('change',()=>{readSetup();});});
-   SETUP.slots.forEach((sl,i)=>{const b=$('lk'+i);if(b)b.addEventListener('click',()=>{readSetup();openSetupLook(i);});});
+   SETUP.slots.forEach((sl,i)=>{const b=$('lk'+i);if(b)b.addEventListener('click',()=>{readSetup();openSetupLook(i);});bindPersField('p'+i,()=>{const e=$('g'+i);return (e&&e.value)||(SETUP.slots[i]&&SETUP.slots[i].g)||'m';},(k,back)=>{readSetup();pickNames(back?('pcard'+i):('pcard'+i));});});
    const bl=$('lkL');if(bl)bl.addEventListener('click',()=>{readSetup();openSetupLook(-1);});
    const minus=$('psMinus'),plus=$('psPlus');
    if(minus)minus.addEventListener('click',()=>setPartySize((SETUP.nComp||SETUP.slots.length)-1));
@@ -10851,16 +11006,16 @@ function pickNames(focusId){
    if(kp)kp.addEventListener('click',()=>setChildCount(setupChildCount()+1));
    SETUP.slots.forEach((sl,i)=>{
     const rb=$('rk'+i);
-    if(rb)rb.addEventListener('click',()=>{readSetup();if(SETUP.slots[i]){SETUP.slots[i].look=randomLook(SETUP.slots[i].g,ageGroup(SETUP.slots[i].age));SETUP.slots[i].lk=true;}pickNames('pcard'+i);});
+    if(rb)rb.addEventListener('click',()=>{readSetup();if(SETUP.slots[i]){const sl=SETUP.slots[i];const opt={party:sl.p!=='enslaved'&&sl.rel!=='enslaved'};const sk=typeof familySkinHint==='function'?familySkinHint(lookProxy(i)):null;if(sk!=null)opt.skinFrom=sk;sl.look=randomLook(sl.g,ageGroup(sl.age),null,opt);sl.lk=true;if(typeof applyFamilySkin==='function')applyFamilySkin(SETUP.llook,SETUP.slots);}pickNames('pcard'+i);});
     const ro=$('ro'+i);if(ro)ro.addEventListener('change',()=>readSetup());
    });
-   const rL=$('rkL');if(rL)rL.addEventListener('click',()=>{readSetup();SETUP.llook=randomLook(SETUP.lg,ageGroup(SETUP.lage));SETUP.llkc=true;pickNames('pcardL');});
+   const rL=$('rkL');if(rL)rL.addEventListener('click',()=>{readSetup();SETUP.llook=randomLook(SETUP.lg,ageGroup(SETUP.lage),null,{party:true});SETUP.llkc=true;if(typeof applyFamilySkin==='function')applyFamilySkin(SETUP.llook,SETUP.slots);pickNames('pcardL');});
    drawPreview('pvL',lookProxy(-1));SETUP.slots.forEach((sl,i)=>drawPreview('pv'+i,lookProxy(i)));
    if(focusId){highlightLookCard(focusId);setTimeout(()=>highlightLookCard(focusId),40);}
   },
   opts:[
   {t:'Next: choose a departure date',f:()=>{readSetup();normSlots();const b=setupBlob();SETUP.names=b.names;SETUP.cfg=b.cfg;pickMonth();}},
-  {t:'Randomize everyone\'s looks',f:()=>{readSetup();SETUP.llook=randomLook(SETUP.lg,ageGroup(SETUP.lage));SETUP.slots.forEach(sl=>{sl.look=randomLook(sl.g,ageGroup(sl.age));sl.lk=true;});SETUP.llkc=true;pickNames();}},
+  {t:'Randomize everyone\'s looks',f:()=>{readSetup();SETUP.llook=randomLook(SETUP.lg,ageGroup(SETUP.lage),null,{party:true});SETUP.slots.forEach(sl=>{sl.look=randomLook(sl.g,ageGroup(sl.age),null,{party:sl.p!=='enslaved'&&sl.rel!=='enslaved'});sl.lk=true;});if(typeof applyFamilySkin==='function')applyFamilySkin(SETUP.llook,SETUP.slots);SETUP.llkc=true;pickNames();}},
   {t:'Randomize everyone\'s names',f:()=>{readSetup();SETUP.classic=false;SETUP.lname='';(SETUP.slots||[]).forEach(sl=>sl.nm='');if(typeof fillRandomPartyNames==='function')fillRandomPartyNames(SETUP);pickNames();}},
   {t:'Reset to the classic party',f:()=>{SETUP.classic=true;SETUP.slots=null;SETUP.nComp=4;SETUP.lname=SETUP.lg==='f'?'Ruth':'Ezra';SETUP.lage=35;SETUP.llook=null;SETUP.llkc=false;initSlots();(SETUP.slots||[]).forEach((sl,i)=>{sl.nm=defName(sl.p,sl.g,[SETUP.lname].concat(SETUP.slots.slice(0,i).map(s=>s.nm)));});pickNames();}},
   {t:`God Mode: ${SETUP.god?'ON (unlimited money, edit anything)':'off'} — tap to ${SETUP.god?'turn off':'turn on'}`,cls:SETUP.god?'red':'',f:()=>{readSetup();SETUP.god=!SETUP.god;if(!SETUP.god&&(SETUP.nComp||0)>MAX_COMP)setPartySize(MAX_COMP);else pickNames();}},
@@ -10913,18 +11068,16 @@ function lookPicker(t,onSave,back,nav){
  const paint=()=>{
   t.look=fitLook(t.look||defaultLook(t),gOf(t),ageG(t));
   const fields=lookFieldsFor(gOf(t),t.look);
-  const row=f=>`<div class="lkrow"><label>${f[1]}</label><button class="sbtn" type="button" data-f="${f[0]}" data-d="-1" aria-label="previous ${f[1]}">◀</button><span id="lv_${f[0]}">${lookName(f[0],t.look[f[0]])}</span><button class="sbtn" type="button" data-f="${f[0]}" data-d="1" aria-label="next ${f[1]}">▶</button></div>`;
+  const row=f=>`<div class="lkrow lkpick"><label>${f[1]}</label><button class="sbtn lkarr" type="button" data-f="${f[0]}" data-d="-1" aria-label="previous ${f[1]}">◀</button><span class="lkval" id="lv_${f[0]}">${lookName(f[0],t.look[f[0]])}</span><button class="sbtn lkarr" type="button" data-f="${f[0]}" data-d="1" aria-label="next ${f[1]}">▶</button></div>`;
   const states=[['Healthy',{}],['Sick',{ail:{t:'fever',d:3}}],['Hurt',{ail:{t:'wound',d:3}}],['Dead',{st:'dead'}]];
   const g=gOf(t);
   const minAge=isLeader?18:(typeof ageFloor==='function'?ageFloor(ak(t)):6);
-  let ident=`<div class="lkid" id="lkid"><div class="lkrow"><label>Gender</label><select class="sel" id="lkG"><option value="m"${g==='m'?' selected':''}>Male</option><option value="f"${g==='f'?' selected':''}>Female</option></select></div><div class="lkrow"><label>Age</label>${ageSel('lkAG','lkAN',ageNum(t),minAge)}</div>`;
+  let ident=`<div class="lkid" id="lkid"><div class="lkrow lkidrow"><label>Gender</label><select class="sel" id="lkG"><option value="m"${g==='m'?' selected':''}>Male</option><option value="f"${g==='f'?' selected':''}>Female</option></select></div><div class="lkrow lkidrow"><label>Age</label><div class="lkctl">${ageSel('lkAG','lkAN',ageNum(t),minAge)}</div></div>`;
   if(!isLeader){
-   const pers=persPickList(g);
-   const cls='sel sel-pers'+(ak(t)==='enslaved'?' pers-enslaved':'');
-   ident+=`<div class="lkrow"><label>Personality</label><select class="${cls}" id="lkP">${pers.map(k=>`<option value="${k}"${k===ak(t)?' selected':''}${k==='enslaved'?' class="pers-enslaved"':''}>${PDEF[k].n}</option>`).join('')}</select></div>`;
+   ident+=`<div class="lkrow lkidrow"><label>Personality</label>${persFieldHtml('lkP',ak(t),g)}</div>`;
    const rels=relPickList(ak(t),g,{L:leadAge(),spouseTaken:otherSpouseTaken(t)});
-   ident+=`<div class="lkrow"><label>Relationship</label><select class="sel" id="lkR">${rels.map(x=>`<option value="${x.r}"${x.r===relOf(t)?' selected':''}>${esc(x.label)}</option>`).join('')}</select></div>`;
-   if(relOf(t)==='other')ident+=`<div class="lkrow"><label>Custom relation</label><input class="txt" id="lkOther" maxlength="24" placeholder="e.g. traveling partner" value="${esc(t.relOther||'')}"></div>`;
+   ident+=`<div class="lkrow lkidrow"><label>Relationship</label><select class="sel" id="lkR">${rels.map(x=>`<option value="${x.r}"${x.r===relOf(t)?' selected':''}>${esc(x.label)}</option>`).join('')}</select></div>`;
+   if(relOf(t)==='other')ident+=`<div class="lkrow lkidrow"><label>Custom relation</label><input class="txt" id="lkOther" maxlength="24" placeholder="e.g. traveling partner" value="${esc(t.relOther||'')}"></div>`;
   }
   if(warn)ident+=`<p class="warn" id="lkWarn">${esc(warn)}</p>`;
   ident+='</div>';
@@ -10938,12 +11091,13 @@ function lookPicker(t,onSave,back,nav){
   };
   const opts=personNavOpts(navObj);
   opts.push(
-   {t:'Randomize look',f:()=>{const s=lookScrollPos();t.look=randomLook(gOf(t),ageGroup(t.age));if(t._setupI!=null&&SETUP.slots[t._setupI])SETUP.slots[t._setupI].lk=true;if(t.k==='leader')SETUP.llkc=true;paint();lookScrollRestore(s);}},
+   {t:'Randomize look',f:()=>{const s=lookScrollPos();const opt={party:typeof isStoryLookPerson==='function'?!isStoryLookPerson(t):true};const sk=typeof familySkinHint==='function'?familySkinHint(t):null;if(sk!=null)opt.skinFrom=sk;t.look=randomLook(gOf(t),ageGroup(t.age),null,opt);if(t._setupI!=null&&SETUP.slots[t._setupI])SETUP.slots[t._setupI].lk=true;if(t.k==='leader')SETUP.llkc=true;paint();lookScrollRestore(s);}},
    {t:'Done',f:()=>{onSave(t);back();}},
    {t:'Cancel (keep the old look)',f:()=>{restore();back();}}
   );
-  show({title:personLabelHtml(t),art:'title',noPorts:true,scrollTop:false,html:personHeadHtml(t,navObj)+ident+`<div class="lkhead">${previewTag('lkp','big',t)}<div class="lkst">${states.map((st,i)=>`<span>${previewTag('lks'+i,'mid',t)}<i>${st[0]}</i></span>`).join('')}</div></div><div class="lkrows">${fields.map(row).join('')}</div><p class="dim">Age ${ageNum(t)}: ${AGES[ageGroup(t.age)].n.toLowerCase()}. Hair, hats, clothes and accessories shown here match this person's gender. Age changes the face on its own (grey hair, lines), and hats sit over the hair.</p>`,
+  show({title:personLabelHtml(t),art:'title',noPorts:true,scrollTop:false,html:personHeadHtml(t,navObj)+`<div class="lkhead">${previewTag('lkp','big',t)}<div class="lkst">${states.map((st,i)=>`<span>${previewTag('lks'+i,'mid',t)}<i>${st[0]}</i></span>`).join('')}</div></div>`+ident+`<div class="lkrows">${fields.map(row).join('')}</div><p class="dim">Age ${ageNum(t)}: ${AGES[ageGroup(t.age)].n.toLowerCase()}. Hair, hats, clothes and accessories shown here match this person's gender. Age changes the face on its own (grey hair, lines), and hats sit over the hair.</p>`,
    bind:()=>{
+    document.body.classList.add("look-edit");
     bindPersonNav(navObj);
     document.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',e=>{
      if(e&&e.preventDefault)e.preventDefault();
@@ -10957,12 +11111,14 @@ function lookPicker(t,onSave,back,nav){
     onCh('lkG',e=>{const r=applyLookGender(t,e.value);warn=r.ok?(r.note||''):(r.warn||'');});
     onCh('lkAG',e=>{applyLookAge(t,AGES[e.value].def);warn='';});
     onCh('lkAN',e=>{applyLookAge(t,+e.value);warn='';});
-    onCh('lkP',e=>{
+    bindPersField('lkP',()=>gOf(t),(k,back)=>{
+     if(back||!k){paint();return;}
      const g0=gOf(t),look0=t.look?JSON.parse(JSON.stringify(t.look)):t.look,grp0=ageGroup(ageNum(t));
-     applyPersonality(t,e.value);t.g=g0;
+     applyPersonality(t,k);t.g=g0;
      if(look0&&ageGroup(ageNum(t))===grp0)t.look=look0;
      else if(t.look)t.look=fitLook(t.look,g0,ageG(t));
      warn='';
+     paint();
     });
     onCh('lkR',e=>{
      const g0=gOf(t),look0=t.look?JSON.parse(JSON.stringify(t.look)):t.look,grp0=ageGroup(ageNum(t));
