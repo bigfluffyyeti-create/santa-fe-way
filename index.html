@@ -526,8 +526,47 @@ const Q=[];       // scene queue (not saved)
 const lead=()=>G.members[0];
 const crew=()=>G.members.filter(m=>m.st==='ok');
 const npcs=()=>crew().filter(m=>m.k!=='leader');
-const npc=k=>G.members.find(m=>m.k===k);
-const isOk=k=>{const m=npc(k);return !!m&&m.st==='ok';};
+const npc=k=>G&&G.members?G.members.find(m=>m.k===k):null;
+const isUnder18=m=>!!m&&ageNum(m)<18;
+function isGone(m){
+ if(!m)return true;
+ const st=m.st;
+ return !st||st!=='ok';
+}
+function isCaptiveElsewhere(m){
+ if(!m)return false;
+ if(typeof isCaptive==='function')return isCaptive(m);
+ return !!(m.rel==='captive'||(m.k&&String(m.k).indexOf('cap_')===0)||(G&&G.captives&&G.captives.indexOf(m)>=0));
+}
+/* Living, present, non-captive party members. Use this for actors, speakers, and social subjects. */
+function isLivingPresent(m,opts){
+ opts=opts||{};
+ if(!m||m.st!=='ok')return false;
+ if(opts.noLeader&&m.k==='leader')return false;
+ if(opts.adults&&isUnder18(m))return false;
+ if(!opts.allowCaptive&&isCaptiveElsewhere(m))return false;
+ return true;
+}
+function livingPresent(opts){
+ opts=opts||{};
+ return ((G&&G.members)||[]).filter(m=>isLivingPresent(m,opts));
+}
+function livingOf(k,opts){
+ const m=typeof k==='string'?npc(k):k;
+ return isLivingPresent(m,opts||{})?m:null;
+}
+function pickLiving(opts){
+ opts=opts||{};
+ const L=livingPresent(opts);
+ if(!L.length)return null;
+ if(opts.preferChild){
+  const kids=L.filter(isUnder18);
+  if(kids.length)return pickOne(kids);
+  return null;
+ }
+ return pickOne(L);
+}
+const isOk=k=>!!livingOf(k);
 const nm=m=>`<b>${esc((m&&m.name)||'someone')}</b>`;
 const nk=k=>{const m=npc(k);return m?esc(m.name):k;};
 const flag=k=>G.flags[k];
@@ -981,7 +1020,7 @@ function personRoster(opts){
  return (g.party||[]).concat(g.ens||[],g.caps||[]);
 }
 const relNoun=m=>roleName(m).toLowerCase();
-const byArch=k=>G&&G.members?(G.members.find(m=>m.k!=='leader'&&ak(m)===k&&m.st==='ok')||G.members.find(m=>m.k!=='leader'&&ak(m)===k)):null;
+const byArch=k=>G&&G.members?G.members.find(m=>m.k!=='leader'&&ak(m)===k&&isLivingPresent(m)):null;
 const LB=()=>G&&G.members[0]&&gOf(G.members[0])==='f'?'Girl':'Boy';
 const LP=()=>{const c=byArch('child');const r=c?relOf(c):'child';if(r==='nibling')return G&&G.members[0]&&gOf(G.members[0])==='f'?'aunt':'uncle';if(!(r==='child'||r==='sibling'))return 'guardian';return G&&G.members[0]&&gOf(G.members[0])==='f'?'mother':'father';};
 const MA=()=>{const s=spouseM();return s&&gOf(s)==='m'?'Papa':'Mama';};
@@ -1257,8 +1296,27 @@ function getScores(god){try{return JSON.parse(localStorage.getItem(god?SCORE_KEY
 function addScore(s){try{const k=s.god?SCORE_KEY_GOD:SCORE_KEY;const a=getScores(!!s.god);a.push(s);a.sort((x,y)=>y.pts-x.pts);localStorage.setItem(k,JSON.stringify(a.slice(0,8)));}catch(e){}}
 
 /* ---------- death & graves ---------- */
+function sendMinorWithFamily(m,why){
+ if(!m||m.st!=='ok'||!isUnder18(m))return false;
+ m.st='left';
+ m.hp=Math.max(m.hp||0,20);
+ m.ail=null;
+ m.left={day:G.day,place:placeName(),surv:true,how:'family',why:why||'safety'};
+ log(`${m.name} was taken in by another family, alive, ${placeName()}.`);
+ return true;
+}
+function spareMinor(m,cause){
+ if(!m||m.st!=='ok'||!isUnder18(m))return;
+ m.hp=Math.max(m.hp||0,12);
+ if(!m.ail){
+  const t=/starv/.test(String(cause||''))?'exhaustion':/drown|cold|frost/.test(String(cause||''))?'fever':'exhaustion';
+  if(typeof startAil==='function')startAil(m,t,true);
+ }
+ log(`${m.name} is badly hurt, but lives.`);
+}
 function kill(m,cause,force,extra){
- if(m.st!=='ok')return;
+ if(!m||m.st!=='ok')return;
+ if(isUnder18(m)){spareMinor(m,cause);return;}
  if(G.god&&G.cheats&&G.cheats.invincible&&!force){m.hp=Math.max(m.hp,25);m.ail=null;return;}
  m.st='dead';m.hp=0;m.ail=null;
  m.death=Object.assign({day:G.day,mi:Math.round(G.miles),cause:cause,place:placeName(),date:dateStr(),body:'unburied'},extra||{});
@@ -1477,7 +1535,7 @@ function advanceDay(move){
   }
   if(m.ail&&G.starve>2)dh-=1;
   dh=dh<0?dh*afx(m).dmg:dh*afx(m).heal;
-  m.hp=clamp(m.hp+dh,0,100);
+  m.hp=clamp(m.hp+dh,isUnder18(m)?8:0,100);
   let dm=wx.mo+(portion>=2.6?.5:portion<1.6?-1.4:0)+(m.ail?-.8:0)+(rest?1.4:0)+(frac<1?-1.2:0)+(rested&&move?.4:0);
   dm+=(55-m.mor)*.03;
   if(typeof enslavedLike==='function'&&enslavedLike(m)&&G.ensRation&&G.ensRation!=='filling'){
@@ -1496,7 +1554,7 @@ function advanceDay(move){
  rollDailyIllness(move,rested);
  if(typeof tickWounds==='function')tickWounds(move);
  // deaths by hp
- bodies.forEach(m=>{if(m.hp<=0&&m.st==='ok'){kill(m,m.ail?AIL[m.ail.t].n:(G.starve>0?'starvation':'exhaustion'));}});
+ bodies.forEach(m=>{if(m.hp<=0&&m.st==='ok'){if(isUnder18(m)){m.hp=8;spareMinor(m,m.ail?AIL[m.ail.t].n:(G.starve>0?'starvation':'exhaustion'));}else kill(m,m.ail?AIL[m.ail.t].n:(G.starve>0?'starvation':'exhaustion'));}});
  // starvation message
  if(G.food<=0&&frac<1&&!G.flags.starveMsg){setf('starveMsg');}
  if(G.food>0)G.flags.starveMsg=false;
@@ -4806,7 +4864,7 @@ function evStrangersRob(){
  const t=moral('ruthless',5,'robbed');
  log(`Robbed the ${fam}.`);
  evStrangersEndDay();
- S('A Visit at Night','dark',`<p>${(npc('hand')&&npc('hand').name)?nm(npc('hand')):'The hired hand'} is gone for an hour. He comes back with a sack, forty-five pounds of someone's last meal, and thirty dollars that were hidden in a doll. He doesn't meet anyone's eye. Not even his own.</p>${t}`,[cont()]);
+ S('A Visit at Night','dark',`<p>${livingOf('hand')?nm(livingOf('hand')):'Someone from the wagon'} is gone for an hour. He comes back with a sack, forty-five pounds of someone's last meal, and thirty dollars that were hidden in a doll. He doesn't meet anyone's eye. Not even his own.</p>${t}`,[cont()]);
 }
 function evStrangersJoinChance(){
  const st=evStrangerSt();
@@ -4885,7 +4943,7 @@ function evStrangersReturn(){
  setf('strRet');
  const fam=flag('famName')||'Ketterings';
  S('The '+fam+' Again','trail',`<p>A cart with a lame mule catches up in the afternoon. The father is walking beside it, much thinner, much steadier. He takes off his hat. "We made the next settlement," he says. "A man there had work. I came back as far as I dared."</p><p class="q">"It was you who stopped. I don't forget."</p>`,[
-  {t:'Accept the gift: 40 lb of dried venison',f:()=>{G.food+=40;adjAll('mor',6);const who=(npc('child')&&npc('child').name&&npc('child'))||(G&&G.members&&G.members[0]);S('Kindness Returned','trail',`<p>${who?nm(who):'A child of your company'} gives the girl with one shoe her second-best ribbon. The boy waves for a mile. You do not deserve this, and you take it.</p>`,[cont()]);}},
+  {t:'Accept the gift: 40 lb of dried venison',f:()=>{G.food+=40;adjAll('mor',6);const who=typeof pickLiving==='function'?pickLiving({noLeader:true,preferChild:true}):(isOk('child')?npc('child'):null);S('Kindness Returned','trail',who?`<p>${nm(who)} gives the girl with one shoe her second-best ribbon. The boy waves for a mile. You do not deserve this, and you take it.</p>`:`<p>You take the venison and thank him. The boy waves for a mile. You do not deserve this, and you take it.</p>`,[cont()]);}},
   {t:'Accept the warning: "There are men on the road ahead. Pay to ferry, don\'t ford."',f:()=>{setf('warned');setf('ferryToken');adjAll('mor',4);S('A Warning','trail','<p>He tells you where, and what they look like, and how many. You thank him. You carry the information like a loaded gun.</p>',[cont()]);}},
   {t:'Refuse. "Keep it. You need it more."',f:()=>{G.karma=clamp(G.karma+4,-100,100);adjAll('mor',8);adjNpc('tr',3);S('Refused Gracefully','trail','<p>The father stares for a moment. Then he nods, once, and goes back the way he came, standing a little straighter.</p>',[cont()]);}}
  ]);
@@ -7370,19 +7428,26 @@ function riverFail(lm,d){
  }
 }
 function evSwept(v,after){
- const h=npc('hand');
+ const h=typeof livingOf==='function'?livingOf('hand'):(npc('hand')&&npc('hand').st==='ok'?npc('hand'):null);
+ const kid=typeof isUnder18==='function'?isUnder18(v):ageNum(v)<18;
  const o=[];
  o.push({t:`Dive in after ${esc(v.name)}`,cls:'red',f:()=>{
    const L=lead();
-   if(chance(.7)){L.hp=clamp(L.hp-12,1,100);v.tr=clamp(v.tr+14,0,100);npcs().forEach(m=>m.tr=clamp(m.tr+3,0,100));G.karma=clamp(G.karma+3,-100,100);S('Saved','river',`<p>The river takes you both, spins you, spits you out against a snag. You hold on. ${nm(v)} holds on to you. You are both alive on a gravel bar, coughing up the river. ${nm(v)} stares at you as though seeing a new person.</p>`,[cont('Continue',after)]);}
+   if(kid||chance(.7)){L.hp=clamp(L.hp-12,1,100);v.tr=clamp(v.tr+14,0,100);npcs().forEach(m=>m.tr=clamp(m.tr+3,0,100));G.karma=clamp(G.karma+3,-100,100);if(kid){v.hp=Math.max(v.hp,12);if(!v.ail&&typeof startAil==='function')startAil(v,'fever',true);}S('Saved','river',`<p>The river takes you both, spins you, spits you out against a snag. You hold on. ${nm(v)} holds on to you. You are both alive on a gravel bar, coughing up the river. ${nm(v)} stares at you as though seeing a new person.</p>`,[cont('Continue',after)]);}
    else{L.hp=clamp(L.hp-26,1,100);kill(v,'drowning');S('Too Late','river',`<p>You swim until your arms don't work. You find ${nm(v)} a quarter mile down, in the reeds, and know before you touch ${him(v)}.</p>`,[cont('Continue',after)]);}}});
- o.push({t:h&&h.st==='ok'?`Throw the rope and shout for ${esc(h.name)}`:'Throw the rope',f:()=>{
-   if(chance(h&&h.st==='ok'?.75:.5)){v.tr=clamp(v.tr+5,0,100);S('The Rope','river',`<p>The rope goes out in a long, bad curve and ${nm(v)} catches it with both hands. You haul, ${h&&h.st==='ok'?nm(h)+' hauls,':''} and together you bring ${him(v)} in like a very wet fish.</p>`,[cont('Continue',after)]);}
+ o.push({t:h?`Throw the rope and shout for ${esc(h.name)}`:'Throw the rope',f:()=>{
+   if(kid||chance(h?.75:.5)){v.tr=clamp(v.tr+5,0,100);if(kid){v.hp=Math.max(v.hp,12);if(!v.ail&&typeof startAil==='function')startAil(v,'fever',true);}S('The Rope','river',`<p>The rope goes out in a long, bad curve and ${nm(v)} catches it with both hands. You haul, ${h?nm(h)+' hauls,':''} and together you bring ${him(v)} in like a very wet fish.</p>`,[cont('Continue',after)]);}
    else{kill(v,'drowning');S('Gone','river',`<p>The rope falls short by a yard. Then by two. ${nm(v)} goes under and doesn't come up where you were looking.</p>`,[cont('Continue',after)]);}}});
  o.push({t:'Save the wagon. The supplies are everything.',cls:'red',f:()=>{
    G.karma=clamp(G.karma-6,-100,100);adjNpc('tr',-9);setf('chose_supplies');
-   if(chance(.7))kill(v,'drowning');
-   S('The Wagon','river',`<p>The wagon is saved. You will remember which of the two you chose. ${v.st==='dead'?`${nm(v)} is gone.`:`${nm(v)} climbs out alone, a hundred yards downstream. They don't thank you.`}</p>`,[cont('Continue',after)]);}});
+   if(kid){
+    sendMinorWithFamily(v,'the river');
+    S('The Wagon','river',`<p>The wagon is saved. Downstream, another family pulls ${nm(v)} from the water and will not give ${him(v)} back to a wagon that kept going. ${nm(v)} is alive. That is the best of it, and also not enough.</p>`,[cont('Continue',after)]);
+   }else{
+    if(chance(.7))kill(v,'drowning');
+    S('The Wagon','river',`<p>The wagon is saved. You will remember which of the two you chose. ${v.st==='dead'?`${nm(v)} is gone.`:`${nm(v)} climbs out alone, a hundred yards downstream. They don't thank you.`}</p>`,[cont('Continue',after)]);
+   }
+ }});
  S(`${esc(v.name)} Is Swept Away`,'river',`<p>Midstream, the wagon lurches. ${nm(v)} goes over the side and the brown water closes in a long, indifferent arc. ${v.k==='child'?'A small hand comes up, then another, then nothing. You hear someone screaming. It is you.':'Arms go up. A head comes up, then doesn\'t.'}</p>`,o);
 }
 
@@ -9016,7 +9081,7 @@ function talkWarnBox(m,canStrike,ask){
 }
 function applyStrike(m,opt){
  opt=opt||{};
-
+ if(typeof isUnder18==='function'?isUnder18(m):ageNum(m)<18)return {html:'<p class="dim">You will not strike a child.</p>',blocked:true};
  const p=ak(m);
  const lines={
   spouse:`${nm(m)} looks at you as if a stranger had put on your coat. ${He_(m)} does not raise a hand. The silence afterward is worse than a word.`,
@@ -9677,9 +9742,11 @@ function punishmentMenu(m,back,note,ask){
  const o=[];
  if(typeof shackleOpt==='function')o.push(shackleOpt(m));
  o.push(
-  {t:`Abandon ${esc(m.name)} on the trail…`,cls:'red',f:()=>abandonMenu(m,()=>punishmentMenu(m,back))},
-  {t:`Do the unthinkable to ${esc(m.name)}…`,cls:'red',f:()=>killMenu(m)}
+  {t:`Abandon ${esc(m.name)} on the trail…`,cls:'red',f:()=>abandonMenu(m,()=>punishmentMenu(m,back))}
  );
+ if(!(typeof isUnder18==='function'?isUnder18(m):isMinor(m))){
+  o.push({t:`Do the unthinkable to ${esc(m.name)}…`,cls:'red',f:()=>killMenu(m)});
+ }
  const canStrike=typeof mayStrikeHeld==='function'?mayStrikeHeld(m):(typeof enslavedLike==='function'&&enslavedLike(m)&&canSellOrLabor(m)&&typeof applyStrike==='function');
  const danger=canStrike&&typeof strikeWouldKill==='function'&&strikeWouldKill(m);
  if(canStrike)o.push({t:`Strike ${esc(m.name)}`,cls:'red'+(danger?' strike-warn':''),id:'pun_strike',f:()=>{
@@ -9769,6 +9836,7 @@ function doAbandon(m,v){
  S('Left on the Road','dark',body+r+`<p class="dim">(Karma ${kar<0?'falls':'rises'}. They will remember.)</p>`,[cont()]);
 }
 function killMenu(m){
+ if(!m||(typeof isUnder18==='function'?isUnder18(m):isMinor(m))){return typeof punishmentMenu==='function'?punishmentMenu(m):memberMenu(m);}
  const dying=m.ail&&m.hp<32;
  const starving=G.starve>=1||G.food<=10;
  const o=[
@@ -9782,9 +9850,11 @@ function killMenu(m){
  show({title:`${esc(m.name)}`,art:'dark',noPorts:true,html:`<div>${portTag(m,'big')}<p>There are things a leader can do that no one on the wagon can undo, and no one on the wagon will forget. You are alone with ${nm(m)} and the rifle.</p><p class="dim">Some reasons are not available unless they apply. (Mercy needs someone dying; punishment needs someone who has turned on you; the food option needs real hunger.)</p></div><div class="cl"></div>`,opts:o,esc:o.length-1});
 }
 function killConfirm(m,why){
+ if(!m||(typeof isUnder18==='function'?isUnder18(m):isMinor(m)))return killMenu(m);
  show({title:'There Is No Taking This Back',art:'dark',noPorts:true,html:`<p>${nm(m)}, ${relNoun(m)}${m.ail?', sick':''}. The reason you will give yourself: <b>${{mercy:'mercy',punish:'punishment',silence:'silence',food:'hunger',murder:'none'}[why]}</b>.</p><p class="dim">The others will know. In a small group, everyone always knows.</p>`,opts:[{t:'Do it',cls:'red',f:()=>doKill(m,why)},{t:'Step back',f:()=>killMenu(m)}],esc:1});
 }
 function doKill(m,why){
+ if(!m||(typeof isUnder18==='function'?isUnder18(m):isMinor(m)))return typeof punishmentMenu==='function'?punishmentMenu(m):memberMenu(m);
  const close=closeOf(m);
  const dyingNow=m.ail&&m.hp<32;
  const KW={mercy:{kar:dyingNow?-9:-18,rep:-6,sev:.55},punish:{kar:-18,rep:-14,sev:1.15},silence:{kar:-28,rep:-18,sev:1.5},food:{kar:-32,rep:-18,sev:1.4},murder:{kar:-42,rep:-26,sev:1.9}}[why];
