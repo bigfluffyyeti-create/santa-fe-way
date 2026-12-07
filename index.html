@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Santa Fe Way</title>
-
 <meta name="theme-color" content="#3d2413">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,8 +13,6 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" sizes="180x180">
 <link rel="icon" type="image/png" href="icons/icon-192.png" sizes="192x192">
 <link rel="icon" type="image/png" href="icons/icon-512.png" sizes="512x512">
-
-
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
@@ -1206,6 +1203,7 @@ function newGame(pro,names,month,lg,cfg,opts){
  const mk=(k,g,rel,name,tr,p,age,look)=>({k:k,arch:p,g:g,rel:rel,name:name,age:age,look:look,hp:100,mor:60,tr:tr,st:'ok',ail:null,said:{},conf:{},sec:{},fl:{},bs:0,loyal:false,mem:[]});
  const lm=mk('leader',lg,'leader',String(names[0]||'').trim()||'Leader',100,'leader',L,opts.llook&&fitLook(opts.llook,lg,ageGroup(L))||null);
  delete lm.arch;
+ if(opts.larch&&opts.larch!=='leader'&&opts.larch!=='enslaved'&&PDEF[opts.larch])lm.arch=opts.larch;
  const members=[lm];
  const defs=['spouse','child','elder','hand'];
  let slots;
@@ -1215,15 +1213,22 @@ function newGame(pro,names,month,lg,cfg,opts){
  let hasSp=false;const usedK={};
  slots.forEach((cf,i)=>{
   let p=PDEF[cf.p]?cf.p:(defs[i]||'hand');let c=PDEF[p]||PDEF.hand;
-  let rel=cf.rel&&REL[cf.rel]&&(cf.rel==='other'||ARCH_REL[p].indexOf(cf.rel)>=0)?cf.rel:c.rel;
+  let rel=cf.rel&&REL[cf.rel]&&(cf._legacy||cf.rel==='other'||ARCH_REL[p].indexOf(cf.rel)>=0)?cf.rel:c.rel;
   if(rel==='spouse'){if(hasSp)rel=c.rel==='spouse'?'friend':c.rel;}
   let g=cf.g==='m'||cf.g==='f'?cf.g:(rel==='spouse'?sg:(p==='spouse'&&!cfg?sg:c.g));
   if(rel==='spouse')g=sg;
   if(lockedGender(p))g=lockedGender(p);
   const fit=fitAgeRel(p,rel,cf.age||c.age,L);
-  rel=fit.rel;if(rel==='spouse'){if(hasSp){rel='friend';}else{g=sg;}}
+  if(cf._legacy&&(rel==='child'||rel==='spouse')){
+   if(rel==='spouse'){if(hasSp){rel='friend';}else{g=sg;rel='spouse';}}
+   fit.rel=rel;fit.age=rel==='spouse'?Math.max(18,cf.age||fit.age): (cf.age||fit.age);
+   fit.relChanged=false;fit.ageChanged=false;
+  }else{
+   rel=fit.rel;if(rel==='spouse'){if(hasSp){rel='friend';}else{g=sg;}}
+  }
   if(rel==='spouse')hasSp=true;
   let fit2=rel===fit.rel?fit:fitAgeRel(p,rel,fit.age,L);
+  if(cf._legacy&&(cf.rel==='child'||rel==='child')){fit2={rel:'child',age:cf.age||fit2.age,relChanged:false,ageChanged:false};rel='child';}
   if(typeof defaultPersForNew==='function'&&(cf._implicit||!cf.p)&&isChildAge(fit2.age)){
    const p2=defaultPersForNew(fit2.age,g,p);
    if(p2&&p2!==p){p=p2;c=PDEF[p]||c;if(lockedGender(p))g=lockedGender(p);fit2=fitAgeRel(p,rel,fit2.age,L);rel=fit2.rel;if(rel==='spouse')g=sg;}
@@ -10949,16 +10954,34 @@ function achListHtml(){
 function achScreen(back){
  S('Marks of the Road','camp',`<p>What the road has already written down, across the games you have played on this machine.</p><div class="log" style="max-height:none">${achListHtml()||'<p class="dim">None yet.</p>'}</div>`,[{t:'Back',f:back||(typeof showTitle==='function'?showTitle:menu)}],{esc:0});
 }
-function saveLegacyOffer(E){
- const people=crew().filter(m=>m&&m.st==='ok');
- if(!people.length)return;
- const pack=people.map(m=>({
-  name:m.name,g:gOf(m),age:ageNum(m),rel:relOf(m),arch:ak(m),look:m.look,
-  tr:m.tr,mor:m.mor,amp:m.amp||null,bornOnTrail:!!m.bornOnTrail,
-  parents:m.parents||null,marriedToName:(crew().find(x=>x.k===m.marriedTo)||{}).name||null
- }));
- try{localStorage.setItem(LEGACY_KEY,JSON.stringify({day:G.day,end:E,date:typeof dateStr==='function'?dateStr():'',leader:lead()&&lead().name,people:pack}));}catch(e){}
+function legacyLivingCrew(){
+ const raw=(typeof livingPresent==='function')?livingPresent():((typeof crew==='function')?crew():((G&&G.members)||[]));
+ return (raw||[]).filter(m=>m&&(typeof isLivingPresent==='function'?isLivingPresent(m):(m.st==='ok')));
 }
+function packLegacyPerson(m){
+ const living=legacyLivingCrew();
+ const spouse=living.find(x=>x&&x!==m&&(x.k===m.marriedTo||x.k===m.spouseOf||m.k===x.marriedTo||m.k===x.spouseOf));
+ const parentKeys=Array.isArray(m.parents)?m.parents.filter(Boolean):[];
+ const parentNames=parentKeys.map(id=>{
+  const x=living.find(y=>y&&y.k===id)||((G&&G.members)||[]).find(y=>y&&y.k===id);
+  return x?x.name:null;
+ }).filter(Boolean);
+ return {
+  k:m.k,name:m.name,g:gOf(m),age:ageNum(m),rel:relOf(m),arch:ak(m),look:m.look,
+  tr:m.tr,mor:m.mor,amp:m.amp||null,bornOnTrail:!!m.bornOnTrail,
+  parents:parentKeys.length?parentKeys:null,
+  parentNames:parentNames.length?parentNames:null,
+  marriedTo:m.marriedTo||m.spouseOf||null,
+  marriedToName:spouse?spouse.name:null
+ };
+}
+function saveLegacyOffer(E){
+ const people=legacyLivingCrew();
+ if(!people.length)return;
+ const pack=people.map(packLegacyPerson);
+ const L0=typeof lead==='function'?lead():null;
+ try{localStorage.setItem(LEGACY_KEY,JSON.stringify({day:G.day,end:E,date:typeof dateStr==='function'?dateStr():'',leader:L0&&L0.name,people:pack}));}catch(e){}}
+
 function loadLegacy(){try{return JSON.parse(localStorage.getItem(LEGACY_KEY)||'null');}catch(e){return null;}}
 function endExtraOpts(E){
  const o=[];
@@ -10985,21 +11008,140 @@ function legacyPick(E){
  saveLegacyOffer(E);
  const L=loadLegacy();
  if(!L||!L.people||!L.people.length)return S('No One Left','camp','<p>There is no one left to carry a name forward.</p>',[cont('Back',()=>typeof endGame2==='function'?endGame2(E):endGame(E,true))]);
- const o=L.people.map(p=>({t:`${esc(p.name)} (${p.age<18?'will go as a grown child of the trail':esc(p.arch||'companion')}, ${p.g==='f'?'female':'male'})`,f:()=>startLegacy(p,L)}));
+ const o=L.people.map(p=>({t:`${esc(p.name)} (${p.age<18?'grown child of the trail, now 18+':esc(p.arch||'companion')}, ${p.g==='f'?'female':'male'})`,f:()=>startLegacy(p,L)}));
  o.push({t:'Back',f:()=>typeof endGame2==='function'?endGame2(E):endGame(E,true)});
- S('A Legacy Journey','camp','<p>Someone who lived through the last road can start the next one, carrying what the trail made of them. A child will go as a grown person. The new game is still a wagon, still a road, still a choice.</p>',o,{esc:o.length-1});
+ S('A Legacy Journey','camp','<p>The person you pick will <b>lead</b> the next wagon — you play as them. Their living spouse and children come with them. Any other seats you fill at setup. A child of the last road goes as a grown person of at least eighteen.</p>',o,{esc:o.length-1});
 }
 function startLegacy(p,L){
  try{localStorage.setItem(LEGACY_KEY,JSON.stringify(Object.assign({},L,{chosen:p})));}catch(e){}
  G._legacyStart=p;
  if(typeof showTitle==='function'){
-  S('The Next Road','trail',`<p><b>${esc(p.name)}</b> will lead the next wagon. ${p.age<18?He_( {g:p.g} )+' is grown now, and remembers the first road the way a person remembers a fire: not all of it, and enough.':He_({g:p.g})+' remembers the last road, and will not pretend otherwise.'}</p><p class="dim">Start a new game from the title. On setup, use “Carry a legacy forward” if it is offered.</p>`,[{t:'To the title',f:showTitle}]);
+  S('The Next Road','trail',`<p><b>${esc(p.name)}</b> will lead the next wagon. ${p.age<18?He_( {g:p.g} )+' is grown now, and remembers the first road the way a person remembers a fire: not all of it, and enough.':He_({g:p.g})+' remembers the last road, and will not pretend otherwise.'}</p><p class="dim">On the title, choose “Carry a legacy forward.” You play as them. Their living spouse and children come along; any remaining seats you fill at setup.</p>`,[{t:'To the title',f:showTitle}]);
  }else showTitle();
 }
-function applyLegacyToSetup(){
- const L=loadLegacy();
- if(!L||!L.chosen)return null;
- return L.chosen;
+function legacyYearsPassed(L){
+ L=L||((typeof loadLegacy==='function')&&loadLegacy())||{};
+ const d=+L.day||0;
+ return clamp(Math.max(1,Math.round(d/365)+1),1,8);
+}
+function ageLegacyPerson(p,years,asLeader){
+ years=years==null?legacyYearsPassed():years;
+ const base=Math.round(+(p&&p.age)||0);
+ let a=base+years;
+ if(asLeader){
+  if(base<18)a=18+clamp(years-1,0,10);
+  if(a<18)a=18;
+ }
+ return clamp(a,0,85);
+}
+function legacySamePerson(a,b){
+ if(!a||!b)return false;
+ if(a.k&&b.k&&a.k===b.k)return true;
+ const an=String(a.name||'').toLowerCase(),bn=String(b.name||'').toLowerCase();
+ return !!(an&&bn&&an===bn);
+}
+function legacyHasParent(child,parent){
+ if(!child||!parent)return false;
+ const keys=Array.isArray(child.parents)?child.parents:[];
+ if(parent.k&&keys.indexOf(parent.k)>=0)return true;
+ const names=(Array.isArray(child.parentNames)?child.parentNames:[]).concat(keys.filter(x=>typeof x==='string'));
+ const pn=String(parent.name||'').toLowerCase();
+ return !!(pn&&names.some(n=>String(n).toLowerCase()===pn));
+}
+function legacySpouseOf(heir,people){
+ if(!heir||!people)return null;
+ const hg=heir.g==='f'?'f':'m';
+ const ok=p=>{
+  if(!p||legacySamePerson(p,heir))return false;
+  if((p.g==='f'?'f':'m')===hg)return false;
+  const a=p.age==null?30:+p.age;
+  if(a<18)return false;
+  if(heir.marriedTo&&p.k&&p.k===heir.marriedTo)return true;
+  if(p.marriedTo&&heir.k&&p.marriedTo===heir.k)return true;
+  const hn=String(heir.marriedToName||'').toLowerCase();
+  const pn=String(p.marriedToName||'').toLowerCase();
+  if(hn&&String(p.name||'').toLowerCase()===hn)return true;
+  if(pn&&String(heir.name||'').toLowerCase()===pn)return true;
+  return false;
+ };
+ let sp=people.find(ok);
+ if(sp)return sp;
+ const heirWasChild=['child','nibling','cousin'].indexOf(heir.rel)>=0;
+ if(heirWasChild)return null;
+ const heirIsLeader=heir.k==='leader'||heir.rel==='leader';
+ const heirIsSpouse=heir.rel==='spouse';
+ if(heirIsLeader)sp=people.find(p=>p&&p.rel==='spouse'&&(p.g==='f'?'f':'m')!==hg&&(+p.age||0)>=18&&!legacySamePerson(p,heir));
+ if(!sp&&heirIsSpouse)sp=people.find(p=>p&&(p.k==='leader'||p.rel==='leader')&&(p.g==='f'?'f':'m')!==hg&&(+p.age||0)>=18);
+ return sp||null;
+}
+function legacyChildrenOf(heir,spouse,people){
+ if(!heir||!people)return [];
+ const heirWasDependent=['child','nibling','sibling','cousin'].indexOf(heir.rel)>=0;
+ const parentRole=p=>!!(p&&(p.k==='leader'||p.rel==='leader'||p.rel==='spouse'||p.rel==='parent'));
+ return people.filter(p=>{
+  if(!p||legacySamePerson(p,heir)||(spouse&&legacySamePerson(p,spouse)))return false;
+  if(legacyHasParent(p,heir)||(spouse&&legacyHasParent(p,spouse)))return true;
+  if(heirWasDependent)return false;
+  if((parentRole(heir)||parentRole(spouse))&&p.rel==='child')return true;
+  return false;
+ });
+}
+function legacySafeArch(p,rel,age,isLeader){
+ let arch=p&&p.arch;
+ if(!arch||arch==='leader'||!((typeof PDEF==='object')&&PDEF[arch])){
+  arch=rel==='child'?'child':(rel==='spouse'?'spouse':'hand');
+ }
+ if(arch==='enslaved'&&(isLeader||(age!=null&&+age<18)||rel==='spouse'))arch=rel==='child'?'child':'hand';
+ if(isLeader&&arch==='enslaved')arch=null;
+ if(typeof defaultPersForNew==='function'&&rel==='child'&&typeof isChildAge==='function'&&isChildAge(age)){
+  if(!PDEF[arch]||(PDEF[arch].ages&&PDEF[arch].ages.indexOf(ageGroup(age))<0))arch=defaultPersForNew(age,p&&p.g,arch);
+ }
+ return arch||null;
+}
+function applyLegacyToSetup(force){
+ const pack=typeof loadLegacy==='function'?loadLegacy():null;
+ if(typeof SETUP==='undefined')return pack&&pack.chosen||null;
+ const chosen=SETUP.legacy||(pack&&pack.chosen)||null;
+ if(!chosen)return null;
+ if(SETUP._legacyFilled&&!force)return chosen;
+ const years=legacyYearsPassed(pack);
+ const people=(pack&&pack.people)||[];
+ const heir=people.find(p=>legacySamePerson(p,chosen))||chosen;
+ const lage=ageLegacyPerson(heir,years,true);
+ SETUP.lname=heir.name||SETUP.lname;
+ SETUP.lg=heir.g==='f'?'f':'m';
+ SETUP.lage=lage;
+ SETUP.llook=heir.look||null;
+ if(SETUP.llook&&typeof fitLook==='function')SETUP.llook=fitLook(SETUP.llook,SETUP.lg,ageGroup(SETUP.lage));
+ let larch=legacySafeArch(heir,'leader',lage,true);
+ if(larch==='enslaved'||(typeof persDisabledReason==='function'&&larch&&persDisabledReason(larch,{age:lage,leader:true,g:SETUP.lg})))larch=null;
+ SETUP.larch=larch;
+ SETUP.legacyYears=years;
+ SETUP.legacy=Object.assign({},heir,{age:lage,arch:larch||heir.arch,look:SETUP.llook,mor:heir.mor,amp:heir.amp});
+ const spouse=legacySpouseOf(heir,people);
+ const kids=legacyChildrenOf(heir,spouse,people);
+ const slots=[];
+ if(spouse){
+  const sAge=ageLegacyPerson(spouse,years,false);
+  if(sAge>=18&&(spouse.g==='f'?'f':'m')!==SETUP.lg){
+   const arch=legacySafeArch(spouse,'spouse',sAge,false)||'spouse';
+   slots.push({p:arch,g:spouse.g==='f'?'f':'m',rel:'spouse',age:sAge,nm:spouse.name,look:spouse.look||null,lk:!!spouse.look,relOther:'',_legacy:true,amp:spouse.amp||null});
+  }
+ }
+ kids.forEach(k=>{
+  const kAge=ageLegacyPerson(k,years,false);
+  const arch=legacySafeArch(k,'child',kAge,false)||'child';
+  slots.push({p:arch,g:k.g==='f'?'f':'m',rel:'child',age:kAge,nm:k.name,look:k.look||null,lk:!!k.look,relOther:'',_legacy:true,amp:k.amp||null});
+ });
+ SETUP.slots=slots;
+ SETUP.nComp=slots.length;
+ SETUP.classic=false;
+ SETUP.allowSolo=false;
+ if(typeof fillLegacyOpenSlots==='function')fillLegacyOpenSlots();
+ SETUP.nComp=(SETUP.slots||[]).length;
+ if(typeof applyFamilySkin==='function'&&SETUP.llook)applyFamilySkin(SETUP.llook,SETUP.slots);
+ SETUP._legacyFilled=true;
+ return SETUP.legacy;
 }
 
 /* ---------- 23. amputation guard (infected limb gunshot/arrow only) ---------- */
@@ -11052,11 +11194,14 @@ function applyLegacyLeader(){
  if(!p||!G)return;
  const L=lead();if(!L)return;
  L.name=p.name;L.g=p.g==='f'?'f':'m';
- if(p.look)L.look=typeof fitLook==='function'?fitLook(p.look,L.g,ageGroup(L.age||30)):p.look;
+ const years=(typeof SETUP!=='undefined'&&SETUP.legacyYears!=null)?SETUP.legacyYears:legacyYearsPassed(typeof loadLegacy==='function'?loadLegacy():null);
+ const aged=(typeof SETUP!=='undefined'&&SETUP.lage>=18)?SETUP.lage:ageLegacyPerson(p,years,true);
+ L.age=Math.max(18,aged);
+ if(p.look)L.look=typeof fitLook==='function'?fitLook(p.look,L.g,ageGroup(L.age)):p.look;
  if(p.amp)L.amp=p.amp;
- if(p.age<18)L.age=18+((typeof ri==='function')?ri(0,10):4);
- else L.age=Math.max(18,p.age);
- if(L.look&&typeof applyLookGender==='function')applyLookGender(L);
+ if(L.look&&typeof applyLookGender==='function')applyLookGender(L,L.g);
+ const arch=(typeof SETUP!=='undefined'&&SETUP.larch)||p.arch;
+ if(arch&&arch!=='leader'&&arch!=='enslaved'&&typeof PDEF==='object'&&PDEF[arch])L.arch=arch;
  L.mor=clamp((p.mor||60)+4,40,100);
  log(L.name+' leads this wagon, carrying the last road forward.');
  journalMajor('A legacy',L.name+' took the next wagon.');
@@ -11126,12 +11271,35 @@ function initSlots(){
  if(typeof applyFamilySkin==='function')applyFamilySkin(SETUP.llook,SETUP.slots);
  if(!SETUP.classic){if(typeof fillRandomPartyNames==='function')fillRandomPartyNames(SETUP);}
 }
+function fillLegacyOpenSlots(){
+ if(!SETUP.slots)SETUP.slots=[];
+ const hasSp=SETUP.slots.some(s=>s.rel==='spouse');
+ const hasKids=SETUP.slots.some(s=>s.rel==='child'||s.p==='child'||s.p==='littlegirl'||s.p==='littleboy');
+ const types=['spouse','child','elder','hand','devout','sunny','healer','scholar','haunted'];
+ let i=0;
+ while(SETUP.slots.length<4){
+  let typ=types[i++]||'hand';
+  if(typ==='spouse'&&hasSp)continue;
+  if(typ==='child'&&hasKids)continue;
+  const force=typ==='spouse'?{p:'spouse',g:oppG(),rel:'spouse'}:(typ==='child'?{p:'child',rel:'child',age:7}:{p:typ});
+  const sl=blankSlot(SETUP.slots.length,force);
+  if(!SETUP.classic&&typeof periodName==='function'&&!sl.nm)sl.nm=periodName(sl.g,[SETUP.lname].concat(SETUP.slots.map(s=>s.nm)));
+  SETUP.slots.push(sl);
+ }
+ SETUP.nComp=SETUP.slots.length;
+ if(typeof applyFamilySkin==='function')applyFamilySkin(SETUP.llook,SETUP.slots);
+}
 function setPartySize(n){
  readSetup();
  n=clamp(n,0,maxCompanions(!!SETUP.god));SETUP.nComp=n;SETUP.allowSolo=n===0;
  if(!SETUP.slots)initSlots();
  while(SETUP.slots.length<n)SETUP.slots.push(blankSlot(SETUP.slots.length));
- while(SETUP.slots.length>n)SETUP.slots.pop();
+ while(SETUP.slots.length>n){
+  let i=-1;
+  for(let j=SETUP.slots.length-1;j>=0;j--){if(!SETUP.slots[j]._legacy){i=j;break;}}
+  if(i<0)SETUP.slots.pop();
+  else SETUP.slots.splice(i,1);
+ }
  if(typeof applyFamilySkin==='function')applyFamilySkin(SETUP.llook,SETUP.slots);
  pickNames();
 }
@@ -11180,14 +11348,19 @@ function normSlots(){
  const notes=[];const L=SETUP.lage;let sp=false;
  SETUP.slots.forEach((sl,i)=>{
   const p=sl.p,nmx=esc(slotName(sl,i));
+  if(sl._legacy&&(sl.rel==='child'||sl.rel==='spouse')){
+   if(sl.rel==='spouse'&&(+sl.age||0)<18)sl.age=18;
+   sl.p=syncKidPers(sl.p,sl.g);
+  }else{
   if(sl.rel!=='other'&&ARCH_REL[p].indexOf(sl.rel)<0)sl.rel=PDEF[p].rel==='spouse'?'friend':PDEF[p].rel;
   let f=fitAgeRel(p,sl.rel,sl.age,L);
   if(f.relChanged)notes.push(`${nmx} cannot be your ${REL[sl.rel].x} at these ages, so ${nmx} is now your ${REL[f.rel].x}.`);
   else if(f.ageChanged)notes.push(`${nmx}'s age was changed to ${f.age} so that being your ${REL[f.rel].x} makes sense.`);
   sl.rel=f.rel;sl.age=f.age;
   sl.p=syncKidPers(sl.p,sl.g);
+  }
   if(sl.rel==='spouse'){
-   if(sp){const r0=PDEF[p].rel==='spouse'?'friend':PDEF[p].rel;notes.push(`Only one spouse is allowed, so ${nmx} is now your ${REL[r0].x}.`);sl.rel=r0;f=fitAgeRel(p,sl.rel,sl.age,L);sl.rel=f.rel;sl.age=f.age;}
+   if(sp){const r0=PDEF[p].rel==='spouse'?'friend':PDEF[p].rel;notes.push(`Only one spouse is allowed, so ${nmx} is now your ${REL[r0].x}.`);sl.rel=r0;const f2=fitAgeRel(p,sl.rel,sl.age,L);sl.rel=f2.rel;sl.age=f2.age;}
    else{sp=true;if(sl.g!==oppG()){sl.g=oppG();notes.push(`A spouse is always the opposite gender of the leader, so ${nmx} is now ${sl.g==='f'?'a wife':'a husband'}.`);if(sl.look)sl.look=fitLook(sl.look,sl.g,ageGroup(sl.age));}}
   }
   if(sl.look)sl.look=fitLook(sl.look,sl.g,ageGroup(sl.age));
@@ -11311,7 +11484,7 @@ function readSetup(){
 }
 function setupBlob(){
  const L=SETUP.lage;
- return {names:[(SETUP.lname||(SETUP.lg==='f'?'Ruth':'Ezra'))].concat(SETUP.slots.map(slotName)),cfg:SETUP.slots.map((sl,i)=>({p:sl.p,g:sl.g,rel:sl.rel,age:sl.age,name:slotName(sl,i),look:sl.look,relOther:sl.relOther||''})),lage:L};
+ return {names:[(SETUP.lname||(SETUP.lg==='f'?'Ruth':'Ezra'))].concat(SETUP.slots.map(slotName)),cfg:SETUP.slots.map((sl,i)=>({p:sl.p,g:sl.g,rel:sl.rel,age:sl.age,name:slotName(sl,i),look:sl.look,relOther:sl.relOther||'',_legacy:!!sl._legacy})),lage:L};
 }
 const ageSel=(idg,idn,age,min)=>`<select class="sel" id="${idg}">${AGE_ORDER.filter(g=>AGES[g].hi>=min).map(g=>`<option value="${g}"${g===ageGroup(age)?' selected':''}>${AGES[g].n}</option>`).join('')}</select><input class="txt num" id="${idn}" type="number" inputmode="numeric" min="${min}" max="85" value="${age}">`;
 function lookProxy(i){
@@ -11320,6 +11493,11 @@ function lookProxy(i){
  return {get name(){return slotName(sl,i);},k:'x'+i,_setupI:i,get arch(){return sl.p;},set arch(v){sl.p=v;},get g(){return sl.g;},set g(v){sl.g=v;},get rel(){return sl.rel;},set rel(v){sl.rel=v;},get relOther(){return sl.relOther||'';},set relOther(v){sl.relOther=v;},get age(){return sl.age;},set age(v){sl.age=v;},get look(){return sl.look;},set look(v){sl.look=v;},st:'ok',mor:60,hp:100,tr:60};
 }
 function pickNames(focusId){
+ if(SETUP.legacy&&!SETUP._legacyFilled&&typeof applyLegacyToSetup==='function'){
+  applyLegacyToSetup(true);
+  if(typeof fillLegacyOpenSlots==='function')fillLegacyOpenSlots();
+  SETUP._legacyFilled=true;
+ }
  if(!SETUP.slots)initSlots();
  normSlots();
  const sg=oppG();
@@ -11338,9 +11516,13 @@ function pickNames(focusId){
  const noteHtml=SETUP.notes&&SETUP.notes.length?`<div class="warn">${SETUP.notes.map(n=>'⚠ '+n).join('<br>')}</div>`:'';
  const nC=SETUP.slots.length;
  const nKids=setupChildCount();const hasSp=setupHasSpouse();
- show({title:'Name Your Party'+(SETUP.god?' <span class="godtag">GOD MODE</span>':''),art:'title',noPorts:true,html:`<div class="psize"><b>Companions:</b> <button type="button" class="sbtn" id="psMinus" aria-label="fewer companions">−</button> <b id="psN">${nC}</b> <button type="button" class="sbtn" id="psPlus" aria-label="more companions">+</button> <span class="dim">A party of ${nC+1}, including you. 0 to ${maxCompanions(!!SETUP.god)} companions${SETUP.god?' (God Mode: up to 15, 16 people in all)':''}.</span></div><div class="psize psize-fam"><label><input type="checkbox" id="hasSp"${hasSp?' checked':''}> Include a spouse</label><span class="fam-kids"><b>Children:</b> <button type="button" class="sbtn" id="kidMinus" aria-label="fewer children">−</button> <b id="kidN">${nKids}</b> <button type="button" class="sbtn" id="kidPlus" aria-label="more children">+</button></span></div><p>You may travel with no spouse, no child, neither, or several children — each with their own name, gender and look. For each companion, pick a gender, age, how they are related to you, which personality they carry, and how they look. The same personality may appear twice. Names are drawn from period-accurate lists; you may change any of them. Everyone has a past, a temper, and something they haven't told you.</p><p class="dim">A <b>spouse</b> is always the opposite gender of the leader (you are a <b>${SETUP.lg==='f'?'woman':'man'}</b>, so a spouse is a <b>${sg==='m'?'husband':'wife'}</b>), and there can be only one. Choose <b>Other</b> to type a custom relationship. Ages and relations are kept sensible: a parent is older than the child.</p>${noteHtml}
+ const fam=SETUP.slots.filter(s=>s._legacy);
+ const famBits=fam.map(s=>esc(s.nm||'')+' ('+esc(relLabel(s.rel,s.g,s))+')');
+ const legBanner=(SETUP.legacy||SETUP._legacyFilled)?`<p>You play as <b>${esc(lnm)}</b>, carrying the last road forward.${famBits.length?' Travelling with you: '+famBits.join(', ')+'.':''} Other seats are yours to fill, or to leave empty.</p>`:'';
+ const lpers=(SETUP.larch&&PDEF[SETUP.larch])?`<div class="row2"><span class="dim">Personality from the last road: ${esc(PDEF[SETUP.larch].n)}</span></div>`:'';
+ show({title:'Name Your Party'+(SETUP.god?' <span class="godtag">GOD MODE</span>':''),art:'title',noPorts:true,html:`${legBanner}<div class="psize"><b>Companions:</b> <button type="button" class="sbtn" id="psMinus" aria-label="fewer companions">−</button> <b id="psN">${nC}</b> <button type="button" class="sbtn" id="psPlus" aria-label="more companions">+</button> <span class="dim">A party of ${nC+1}, including you. 0 to ${maxCompanions(!!SETUP.god)} companions${SETUP.god?' (God Mode: up to 15, 16 people in all)':''}.</span></div><div class="psize psize-fam"><label><input type="checkbox" id="hasSp"${hasSp?' checked':''}> Include a spouse</label><span class="fam-kids"><b>Children:</b> <button type="button" class="sbtn" id="kidMinus" aria-label="fewer children">−</button> <b id="kidN">${nKids}</b> <button type="button" class="sbtn" id="kidPlus" aria-label="more children">+</button></span></div>${(SETUP.legacy||SETUP._legacyFilled)?`<p class="dim">A spouse is always the opposite gender of the leader, and there can be only one. Other seats can be randomized or edited as usual.</p>`:`<p>You may travel with no spouse, no child, neither, or several children — each with their own name, gender and look. For each companion, pick a gender, age, how they are related to you, which personality they carry, and how they look. The same personality may appear twice. Names are drawn from period-accurate lists; you may change any of them. Everyone has a past, a temper, and something they haven't told you.</p><p class="dim">A <b>spouse</b> is always the opposite gender of the leader (you are a <b>${SETUP.lg==='f'?'woman':'man'}</b>, so a spouse is a <b>${sg==='m'?'husband':'wife'}</b>), and there can be only one. Choose <b>Other</b> to type a custom relationship. Ages and relations are kept sensible: a parent is older than the child.</p>`}${noteHtml}
  <div class="pcard" id="pcardL"><div class="pch">${previewTag('pvL','mid',{g:SETUP.lg,name:lnm})}<div><b>${esc(lnm)} — Leader, ${SETUP.lage}</b> <span class="dim">— You (the leader)</span></div></div><div class="row2"><input class="txt" id="n0" maxlength="14" value="${esc(lnm)}" style="flex:1;min-width:120px"><label>Gender</label>${sel('lg',[['m','Man'],['f','Woman']],SETUP.lg)}</div>
- <div class="row2"><label>Age</label>${ageSel('lag','lan',SETUP.lage,18)}<button class="sbtn" type="button" id="lkL">Look…</button><button class="sbtn" type="button" id="rkL">Randomize look</button></div></div>${cards}`,
+ <div class="row2"><label>Age</label>${ageSel('lag','lan',SETUP.lage,18)}<button class="sbtn" type="button" id="lkL">Look…</button><button class="sbtn" type="button" id="rkL">Randomize look</button></div>${lpers}</div>${cards}`,
   bind:()=>{
    const ids=['lg','lag','lan'].concat(...SETUP.slots.map((s,i)=>['g'+i,'r'+i,'p'+i,'ag'+i,'an'+i]));
    ids.forEach(id=>{const e=$(id);if(e)e.addEventListener('change',()=>{readSetup();SETUP.slots.forEach(()=>{});pickNames();});});
@@ -11366,9 +11548,18 @@ function pickNames(focusId){
   },
   opts:[
   {t:'Next: choose a departure date',f:()=>{readSetup();normSlots();const b=setupBlob();SETUP.names=b.names;SETUP.cfg=b.cfg;pickMonth();}},
-  {t:'Randomize everyone\'s looks',f:()=>{readSetup();SETUP.llook=randomLook(SETUP.lg,ageGroup(SETUP.lage),null,{party:true});SETUP.slots.forEach(sl=>{sl.look=randomLook(sl.g,ageGroup(sl.age),null,{party:sl.p!=='enslaved'&&sl.rel!=='enslaved'});sl.lk=true;});if(typeof applyFamilySkin==='function')applyFamilySkin(SETUP.llook,SETUP.slots);SETUP.llkc=true;pickNames();}},
-  {t:'Randomize everyone\'s names',f:()=>{readSetup();SETUP.classic=false;SETUP.lname='';(SETUP.slots||[]).forEach(sl=>sl.nm='');if(typeof fillRandomPartyNames==='function')fillRandomPartyNames(SETUP);pickNames();}},
-  {t:'Reset to the classic party',f:()=>{SETUP.classic=true;SETUP.slots=null;SETUP.nComp=4;SETUP.lname=SETUP.lg==='f'?'Ruth':'Ezra';SETUP.lage=35;SETUP.llook=null;SETUP.llkc=false;initSlots();(SETUP.slots||[]).forEach((sl,i)=>{sl.nm=defName(sl.p,sl.g,[SETUP.lname].concat(SETUP.slots.slice(0,i).map(s=>s.nm)));});pickNames();}},
+  {t:'Randomize everyone\'s looks',f:()=>{readSetup();if(!(SETUP.legacy||SETUP._legacyFilled)){SETUP.llook=randomLook(SETUP.lg,ageGroup(SETUP.lage),null,{party:true});SETUP.llkc=true;}SETUP.slots.forEach(sl=>{if(sl._legacy)return;sl.look=randomLook(sl.g,ageGroup(sl.age),null,{party:sl.p!=='enslaved'&&sl.rel!=='enslaved'});sl.lk=true;});if(typeof applyFamilySkin==='function')applyFamilySkin(SETUP.llook,SETUP.slots);pickNames();}},
+  {t:'Randomize everyone\'s names',f:()=>{readSetup();SETUP.classic=false;if(!(SETUP.legacy||SETUP._legacyFilled))SETUP.lname='';(SETUP.slots||[]).forEach(sl=>{if(!sl._legacy)sl.nm='';});if(typeof fillRandomPartyNames==='function')fillRandomPartyNames(SETUP);pickNames();}},
+  {t:(SETUP.legacy||SETUP._legacyFilled)?'Restore the inherited party':'Reset to the classic party',f:()=>{
+    if(SETUP.legacy||SETUP._legacyFilled){
+      SETUP._legacyFilled=false;SETUP.slots=null;
+      if(typeof applyLegacyToSetup==='function')applyLegacyToSetup(true);
+      if(typeof fillLegacyOpenSlots==='function')fillLegacyOpenSlots();
+      SETUP._legacyFilled=true;pickNames();
+    }else{
+      SETUP.classic=true;SETUP.slots=null;SETUP.nComp=4;SETUP.lname=SETUP.lg==='f'?'Ruth':'Ezra';SETUP.lage=35;SETUP.llook=null;SETUP.llkc=false;initSlots();(SETUP.slots||[]).forEach((sl,i)=>{sl.nm=defName(sl.p,sl.g,[SETUP.lname].concat(SETUP.slots.slice(0,i).map(s=>s.nm)));});pickNames();
+    }
+  }},
   {t:`God Mode: ${SETUP.god?'ON (unlimited money, edit anything)':'off'} — tap to ${SETUP.god?'turn off':'turn on'}`,cls:SETUP.god?'red':'',f:()=>{readSetup();SETUP.god=!SETUP.god;if(!SETUP.god&&(SETUP.nComp||0)>MAX_COMP)setPartySize(MAX_COMP);else pickNames();}},
   {t:'Back',f:pickPro}
  ],esc:4,scrollTop:false});
@@ -11493,12 +11684,13 @@ function showTitle(){
  stopTravel();
  G=null;
  const sv=loadGame();
- const o=[{t:'Begin a new journey',f:()=>{SETUP.god=false;pickPro();}},{t:'GOD MODE: a custom journey <span class="dim" style="color:#e0c690">(unlimited money, resurrect, edit anything; scored separately)</span>',cls:'red',f:()=>{SETUP.god=true;pickPro();}}];
+ const clearLeg=()=>{SETUP.legacy=null;SETUP._legacyFilled=false;SETUP.larch=null;SETUP.legacyYears=null;SETUP.slots=null;SETUP.nComp=4;};
+ const o=[{t:'Begin a new journey',f:()=>{clearLeg();SETUP.god=false;pickPro();}},{t:'GOD MODE: a custom journey <span class="dim" style="color:#e0c690">(unlimited money, resurrect, edit anything; scored separately)</span>',cls:'red',f:()=>{clearLeg();SETUP.god=true;pickPro();}}];
  if(sv)o.push({t:`Continue the journey (${esc(sv.members[0].name)}, ${Math.round(sv.miles)} miles, day ${sv.day}${sv.god?', GOD MODE':''})`,f:()=>{G=sv;if(!G.started)G.started=true;Q.length=0;menu();}});
  o.push({t:'How the trail works',f:howTo});
  o.push({t:'Hall of the Remembered',f:hall});
  if(typeof achScreen==='function')o.push({t:'Marks of the road',f:()=>achScreen(showTitle)});
- if(typeof loadLegacy==='function'){const Lg=loadLegacy();if(Lg&&Lg.chosen)o.splice(1,0,{t:`Carry a legacy forward (${esc(Lg.chosen.name)})`,f:()=>{SETUP.god=false;SETUP.legacy=Lg.chosen;pickPro();}});}
+ if(typeof loadLegacy==='function'){const Lg=loadLegacy();if(Lg&&Lg.chosen)o.splice(1,0,{t:`Carry a legacy forward (${esc(Lg.chosen.name)})`,f:()=>{SETUP.god=false;SETUP.legacy=Lg.chosen;SETUP._legacyFilled=false;SETUP.larch=null;SETUP.slots=null;pickPro();}});}
  const ascii=`<div class="asc">      ___________________
      /  S A N T A   F E  \\
     /_______  W A Y ______\\
@@ -11535,7 +11727,7 @@ function pickMonth(){
 }
 function startNew(month){
  if((!SETUP.cfg||!SETUP.cfg.length)&&SETUP.slots&&SETUP.slots.length){const b=setupBlob();SETUP.names=b.names;SETUP.cfg=b.cfg;}
- newGame(SETUP.pro,SETUP.names,month,SETUP.lg,SETUP.cfg,{god:SETUP.god,lage:SETUP.lage,llook:SETUP.llook});
+ newGame(SETUP.pro,SETUP.names,month,SETUP.lg,SETUP.cfg,{god:SETUP.god,lage:SETUP.lage,llook:SETUP.llook,larch:SETUP.larch});
  if(typeof applyLegacyLeader==='function')applyLegacyLeader();
  if(G.god){G.cheats={money:true};applyCheats();}
  Q.length=0;
